@@ -10,12 +10,12 @@
 [![Jetpack Compose](https://img.shields.io/badge/Jetpack-Compose-4285F4?style=flat-square&logo=jetpackcompose&logoColor=white)](https://developer.android.com/jetpack/compose)
 [![Supabase](https://img.shields.io/badge/Supabase-Auth%20%C2%B7%20Postgres%20%C2%B7%20Realtime-3FCF8E?style=flat-square&logo=supabase&logoColor=white)](https://supabase.com/)
 [![Hilt](https://img.shields.io/badge/Hilt-DI-FF6F00?style=flat-square&logo=android&logoColor=white)](https://dagger.dev/hilt/)
-[![Architecture](https://img.shields.io/badge/MVVM-SOLID%20%C2%B7%20multi--module-0F5B56?style=flat-square)](#architecture)
-[![Tests](https://img.shields.io/badge/Tests-JUnit%205%20%C2%B7%20Turbine-1C2550?style=flat-square&logo=junit5&logoColor=white)](#tests)
+[![Architecture](https://img.shields.io/badge/MVVM-SOLID%20%C2%B7%20multi--module-101114?style=flat-square)](#architecture)
+[![Tests](https://img.shields.io/badge/Tests-JUnit%205%20%C2%B7%20Turbine-1B45E6?style=flat-square&logo=junit5&logoColor=white)](#tests)
 
 <br />
 
-<img src="docs/gifs/skypass-demo.gif" alt="Skypass demo: animated onboarding and search, the boarding pass printing, and Explore" width="100%" />
+<img src="docs/gifs/skypass-demo.gif" alt="Skypass demo" width="100%" />
 
 </div>
 
@@ -34,6 +34,15 @@ Everything behind it runs on **Supabase**:
 
 The app is split into feature and core modules, follows **MVVM** with use cases and small repository interfaces (**SOLID**), and has a light and a dark theme.
 
+### The look
+
+Skypass borrows from airport wayfinding: signal yellow, ink black and one cobalt blue, set in Archivo at three widths.
+
+- **Yellow is the way forward.** It marks the one main action on a screen, the tab you're on and the seat you chose.
+- **Airport codes are split flaps.** They turn over letter by letter when a route changes, the way a departure board does.
+- **Dark boards open the screens you plan on.** Explore, Hotels, Car rental and Checkout start with a black panel holding the trip, with photos and cards below it.
+- **Motion follows your hand.** The bottom bar's marker, the payment slider and the card wallet all move with your finger.
+
 ---
 
 ## Screenshots
@@ -49,6 +58,14 @@ Each page is a short scene played in Compose, not a video. A route draws itself 
 | **Light** | <img src="docs/screenshots/light/onboarding-flights.jpg" width="170"> | <img src="docs/screenshots/light/onboarding-pass.jpg" width="170"> | <img src="docs/screenshots/light/onboarding-pocket.jpg" width="170"> | <img src="docs/screenshots/light/signin.jpg" width="170"> |
 | **Dark** | <img src="docs/screenshots/dark/onboarding-flights.jpg" width="170"> | <img src="docs/screenshots/dark/onboarding-pass.jpg" width="170"> | <img src="docs/screenshots/dark/onboarding-pocket.jpg" width="170"> | <img src="docs/screenshots/dark/signin.jpg" width="170"> |
 
+### The bottom bar follows your finger
+
+Tap a tab as usual, or hold the bar and slide. The yellow marker moves with you, the tab's name appears above it and each tab ticks as you pass. Let go and that page opens; go back to where you started and nothing changes.
+
+<div align="center">
+<img src="docs/gifs/bottom-bar.webp" alt="Holding the bottom bar and sliding across Explore, Saved and Profile, then letting go on Explore" width="30%" />
+</div>
+
 ### Search
 
 | | Home | Your next trip | Results |
@@ -63,12 +80,12 @@ Each page is a short scene played in Compose, not a video. A route draws itself 
 | **Light** | <img src="docs/screenshots/light/booking.jpg" width="170"> | <img src="docs/screenshots/light/passenger.jpg" width="170"> | <img src="docs/screenshots/light/payment.jpg" width="170"> |
 | **Dark** | <img src="docs/screenshots/dark/booking.jpg" width="170"> | <img src="docs/screenshots/dark/passenger.jpg" width="170"> | <img src="docs/screenshots/dark/payment.jpg" width="170"> |
 
-### The boarding pass prints
+### Pay, and the boarding pass prints
 
-After payment, a printer slot slides in and the pass feeds out of it line by line, with a haptic tick on each step. When it's done, the pass tears free with a spring. Then you can add it to Google Wallet or share it.
+Your cards sit in a wallet you can shuffle through, and paying is one slide of a plane down its runway. Then a printer slot slides in and the pass feeds out of it line by line, with a haptic tick on each step. When it's done, the pass tears free with a spring. Then you can add it to Google Wallet or share it.
 
 <div align="center">
-<img src="docs/gifs/boarding-pass-printing.gif" alt="Paying, then the boarding pass feeding out of a printer and tearing free" width="36%" />
+<img src="docs/gifs/boarding-pass-printing.webp" alt="Sliding to pay, then the boarding pass feeding out of a printer" width="30%" />
 </div>
 
 | | Printing | Your boarding pass |
@@ -78,10 +95,10 @@ After payment, a printer slot slides in and the pass feeds out of it line by lin
 
 ### Explore
 
-The tiles, the deal and the photo grid are for inspiration. Tapping a destination, an airport or the deal fills Home's search card and switches to it.
+"Where to next?" opens on a departure board with your airport on split flaps, then a fare deal and full-bleed photos of each place with its code and price. Tapping a destination, an airport or the deal fills Home's search card and switches to it.
 
 <div align="center">
-<img src="docs/gifs/explore.gif" alt="Explore: filtering by category, then the deal filling the search card with JFK to Auckland" width="34%" />
+<img src="docs/gifs/explore.webp" alt="Explore: the board, the deal, and destination photos scrolling past" width="30%" />
 </div>
 
 | | Explore | A category | Search |
@@ -91,7 +108,7 @@ The tiles, the deal and the photo grid are for inspiration. Tapping a destinatio
 
 ### Hotels
 
-Stays in the city you're flying to, from the day you land. Every city on the network has stays. Pick a room, then add the lead guest, arrival time and requests; the server prices and books it.
+Stays in the city you're flying to, from the day you land. The board on top holds your dates and nights; below it, each stay is a tall photo with its rating, stars and price. Every city on the network has stays. Pick a room, then add the lead guest, arrival time and requests; the server prices and books it.
 
 | | Hotels | Choose a room | Guest details | Booked |
 |:---:|:---:|:---:|:---:|:---:|
@@ -100,7 +117,11 @@ Stays in the city you're flying to, from the day you land. Every city on the net
 
 ### Car rental
 
-Pick up at the airport you land at. Choose a type, then a car, then the driver and extras; the total follows your days, extras and where you drop it off.
+Pick up at the airport you land at. Swipe, and the next car drives into the parking bay while its price rolls over. Then add the driver and extras; the total follows your days, extras and where you drop it off.
+
+<div align="center">
+<img src="docs/gifs/cars.webp" alt="Car rental: switching to Premium, then swiping from a Mustang to a Camaro as the price rolls over" width="30%" />
+</div>
 
 | | Rent a car | One way | Driver & extras | Reserved |
 |:---:|:---:|:---:|:---:|:---:|
@@ -129,6 +150,12 @@ Your tier and travel stats, counted on the server from your own bookings, and ev
 
 Save Visa, Mastercard, American Express and Discover cards (only the last four digits are kept), pay with Google Pay, and tune notifications, currency, appearance and the biometric lock.
 
+Adding a card asks one thing at a time. The card on screen fills in as you type, takes its network's colour, and turns over for the security code.
+
+<div align="center">
+<img src="docs/gifs/add-card.webp" alt="Adding a card: the number fills in, the card turns blue for Visa and flips for the security code" width="30%" />
+</div>
+
 | | Payment methods | Add a card | Settings |
 |:---:|:---:|:---:|:---:|
 | **Light** | <img src="docs/screenshots/light/payment-methods.jpg" width="170"> | <img src="docs/screenshots/light/add-card.jpg" width="170"> | <img src="docs/screenshots/light/settings.jpg" width="170"> |
@@ -140,7 +167,9 @@ Save Visa, Mastercard, American Express and Discover cards (only the last four d
 
 - 🎬 **Animated onboarding**: three scenes driven by one timeline per page (`rememberTimeline`, `appear`, `pop`, `rise`, `typed`). A page replays when it becomes active. Previews and reduced motion jump to the final frame.
 - 🔐 **Sign in**: Google through Credential Manager, exchanged for a Supabase session (ID token + nonce), or continue as a guest (anonymous sign-in).
+- 👆 **A bottom bar you can hold**: press and slide, and the marker follows your finger with a name bubble and a haptic tick per tab; letting go opens that page. A tap still works as a tap.
 - 🏠 **Home**:
+  - Airport codes on split flaps, which turn over when you swap or change the route.
   - **From** is the airport nearest to you, if you allow location.
   - The swap button turns half a turn.
   - Pick an airport from a searchable sheet and dates from a calendar.
@@ -158,21 +187,22 @@ Save Visa, Mastercard, American Express and Discover cards (only the last four d
 - 💺 **The whole aircraft**: the server builds the seat map from the aircraft type (3-3, 3-4-3, 2-4-2 and more), with legroom rows and seats taken. Every traveller gets a seat; you start with seats side by side, and tapping a fellow traveller's seat swaps you.
 - 🛂 **Passport details**: all nine fields the airline needs: first and last name, gender, passport type, number, issue and expiry date, phone and email. They're checked as you type: an expiry before the trip, or within six months of it, is flagged.
 - 💳 **Payment**:
-  - The card preview flips when you change method.
+  - Your cards and Google Pay sit in a wallet; tap one and it comes to the front.
+  - Slide the plane to the end of its runway to pay.
   - Promo codes are validated on the server.
   - The price summary and the total animate as they change.
   - Paying is idempotent: a retry after a network error reuses the same booking, so nothing is charged twice.
 - 🖨️ **Boarding pass**: printed on screen, then shown with a real QR code (zxing) of the PNR at full brightness. **Add to Google Wallet** carries the official mark (issuing a real pass needs a Wallet issuer account), and you can share the pass.
 - 🧭 **Explore**:
-  - Service tiles for Flights, Hotels and Car rental.
-  - A fare deal with its photo.
-  - Category chips and a two-column photo grid, priced from your own airport.
+  - A dark board with search, your airport on split flaps, and signs for Flights, Hotels and Car rental.
+  - A fare deal with its photo and route.
+  - Category chips over photo tiles, one wide and then pairs, with the airport code, city and fare on each, priced from your own airport.
   - Search covers cities, countries and airports.
   - The search and the chosen chip survive process death.
 - 🏨 **Hotels**:
   - Opens on the arrival city of your next trip, from the day you land, for a week; change the city, dates and guests in one sheet.
   - All, Under $250, 5-star and Free cancel chips.
-  - Cards show the rating, stars, amenities, the nightly rate and the total for your stay.
+  - Tall photo cards show the rating, stars, amenities, the nightly rate and the total for your stay.
   - Hearts save a hotel, with a little bounce.
   - Standard, Deluxe and Suite rooms, offered only when they fit your party.
   - Guest details: the lead guest (prefilled from your saved passenger), arrival time, requests such as a high floor or a quiet room, and a note. Check-in and check-out times, the full price and the cancellation policy before you book.
@@ -180,8 +210,8 @@ Save Visa, Mastercard, American Express and Discover cards (only the last four d
 - 🚗 **Car rental**:
   - Picks up at the arrival airport of your next trip at 14:00 on the day you land, back at 10:00 a week later.
   - Change the pick-up airport (any on the network), the dates, or return it somewhere else: the city centre or another airport in the country, for a one-way fee.
-  - Compact, SUV, Electric and Premium. Each car stands on its own colour with a soft shadow, and the selected one settles onto it.
-  - The total counts up as you change car, days or drop-off, and the server's price matches it. A reserved car drives into the confirmation.
+  - Compact, SUV, Electric and Premium. Swipe through a showroom where each car drives into a marked parking bay, or tap a thumbnail.
+  - The total rolls over as you change car, days or drop-off, and the server's price matches it. A reserved car drives into the confirmation.
   - Driver & extras: the main driver (prefilled), their age band (under 25 adds a young driver fee), the arriving flight number (suggested from your next trip, so the desk waits if it's late), and extras priced per day: full protection, child seat, GPS, additional driver.
 - 🧳 **My trips**:
   - Flights, stays and cars in tabs, upcoming first, then past and cancelled.
@@ -198,7 +228,7 @@ Save Visa, Mastercard, American Express and Discover cards (only the last four d
   - A saved flight opens booking, a stay opens hotels in its city, and a place fills Home's search.
   - Remove with Undo. Explore's destination tiles now have hearts too.
 - 💳 **Payment methods**:
-  - Add Visa, Mastercard, American Express and Discover cards: the brand is recognised from the first digits, the number is grouped as printed (4-6-5 for Amex) and checked with Luhn, expiry and CVC rules, and a live card fills in as you type.
+  - Add Visa, Mastercard, American Express and Discover cards: the brand is recognised from the first digits, the number is grouped as printed (4-6-5 for Amex) and checked with Luhn, expiry and CVC rules, and a live card fills in as you type, one question per step, and flips for the security code.
   - Only the brand, last four digits, expiry and name are stored; the full number and CVC never leave the phone. The server checks the card is yours and unexpired when you pay.
   - The official network marks and Google Pay on white tiles; make a card the default or remove it; add one right at checkout.
 - ⚙️ **Settings**:
@@ -265,7 +295,7 @@ flowchart LR
 |---|---|
 | Language | Kotlin 2.3 |
 | UI | Jetpack Compose (BOM 2026.02), Material 3, type-safe Navigation Compose |
-| Motion | Timeline-driven Compose animation, `Animatable`, springs, `graphicsLayer` |
+| Motion | Timeline-driven Compose animation, `Animatable`, springs, `graphicsLayer`, split flaps and drag gestures |
 | DI | Hilt + KSP |
 | Backend | Supabase: Auth (Google ID token, anonymous), Postgrest, Realtime, Storage, via supabase-kt 3.6 on Ktor (OkHttp) |
 | Sign-in | Credential Manager + Google ID |
@@ -322,6 +352,20 @@ supabase.key=sb_publishable_...
 google.webClientId=1234567890-xxxx.apps.googleusercontent.com
 ```
 
+### Or: run the server on your own computer
+
+Instead of steps 2 and 3, run Supabase locally. It needs [Docker Desktop](https://www.docker.com/products/docker-desktop/) and Node.js.
+
+```powershell
+"GOOGLE_WEB_CLIENT_ID=<your Web client ID>" | Out-File supabase\.env -Encoding ascii
+.\scripts\skypass-server.ps1          # start, and connect the plugged-in phone or emulator
+.\scripts\skypass-server.ps1 stop     # stop; the data is kept
+.\scripts\skypass-server.ps1 public   # let phones reach it from anywhere, through Tailscale Funnel
+.\scripts\skypass-server.ps1 private  # close it to the internet again
+```
+
+Then set `supabase.url=http://127.0.0.1:54321` and `supabase.key` to the publishable key that `.\scripts\skypass-server.ps1 status` shows. That address goes through adb, so the phone has to stay connected by USB or wireless debugging. To use the app on any network, or let friends test it, install [Tailscale](https://tailscale.com/), run `public`, and set `supabase.url` to the `https://` address it prints. Only the app's own endpoints are opened; the database and its admin page stay on your computer.
+
 ### 5. Build and run
 
 ```bash
@@ -369,7 +413,7 @@ feature/
 ├── profile/            the account card, tier, stats, menu, personal info, travellers
 └── saved/              saved flights, stays and places
 supabase/migrations/    schema, functions, security, seed data
-docs/                   screenshots and GIFs for this README
+docs/                   screenshots and clips for this README
 ```
 
 ---
@@ -392,6 +436,7 @@ Pull requests are welcome. For major changes, please open an issue first.
 - Hotel photos come from [Unsplash](https://unsplash.com/), under the Unsplash License.
 - Airline logos are loaded from Kiwi.com's public image CDN and belong to their airlines.
 - Air New Zealand's name, wordmark and koru belong to Air New Zealand. This is a non-commercial portfolio project and isn't affiliated with or endorsed by Air New Zealand.
+- [Archivo](https://github.com/Omnibus-Type/Archivo), by Omnibus-Type, is used under the SIL Open Font License 1.1.
 - The Google Wallet mark follows Google's brand guidelines.
 
 ---

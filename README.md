@@ -55,8 +55,8 @@ Each page is a short scene played in Compose, not a video. A route draws itself 
 
 | | Find flights | Every result is a pass | In your pocket | Sign in |
 |:---:|:---:|:---:|:---:|:---:|
-| **Light** | <img src="docs/screenshots/light/onboarding-flights.jpg" width="170"> | <img src="docs/screenshots/light/onboarding-pass.jpg" width="170"> | <img src="docs/screenshots/light/onboarding-pocket.jpg" width="170"> | <img src="docs/screenshots/light/signin.jpg" width="170"> |
-| **Dark** | <img src="docs/screenshots/dark/onboarding-flights.jpg" width="170"> | <img src="docs/screenshots/dark/onboarding-pass.jpg" width="170"> | <img src="docs/screenshots/dark/onboarding-pocket.jpg" width="170"> | <img src="docs/screenshots/dark/signin.jpg" width="170"> |
+| **Light** | <img src="docs/screens/light/onboarding-flights.jpg" width="170"> | <img src="docs/screens/light/onboarding-pass.jpg" width="170"> | <img src="docs/screens/light/onboarding-pocket.jpg" width="170"> | <img src="docs/screens/light/signin.jpg" width="170"> |
+| **Dark** | <img src="docs/screens/dark/onboarding-flights.jpg" width="170"> | <img src="docs/screens/dark/onboarding-pass.jpg" width="170"> | <img src="docs/screens/dark/onboarding-pocket.jpg" width="170"> | <img src="docs/screens/dark/signin.jpg" width="170"> |
 
 ### The bottom bar follows your finger
 
@@ -70,15 +70,15 @@ Tap a tab as usual, or hold the bar and slide. The yellow marker moves with you,
 
 | | Home | Your next trip | Results |
 |:---:|:---:|:---:|:---:|
-| **Light** | <img src="docs/screenshots/light/home.jpg" width="170"> | <img src="docs/screenshots/light/home-trip.jpg" width="170"> | <img src="docs/screenshots/light/results.jpg" width="170"> |
-| **Dark** | <img src="docs/screenshots/dark/home.jpg" width="170"> | <img src="docs/screenshots/dark/home-trip.jpg" width="170"> | <img src="docs/screenshots/dark/results.jpg" width="170"> |
+| **Light** | <img src="docs/screens/light/home.jpg" width="170"> | <img src="docs/screens/light/home-trip.jpg" width="170"> | <img src="docs/screens/light/results.jpg" width="170"> |
+| **Dark** | <img src="docs/screens/dark/home.jpg" width="170"> | <img src="docs/screens/dark/home-trip.jpg" width="170"> | <img src="docs/screens/dark/results.jpg" width="170"> |
 
 ### Book
 
 | | Seat map | Passenger details | Payment |
 |:---:|:---:|:---:|:---:|
-| **Light** | <img src="docs/screenshots/light/booking.jpg" width="170"> | <img src="docs/screenshots/light/passenger.jpg" width="170"> | <img src="docs/screenshots/light/payment.jpg" width="170"> |
-| **Dark** | <img src="docs/screenshots/dark/booking.jpg" width="170"> | <img src="docs/screenshots/dark/passenger.jpg" width="170"> | <img src="docs/screenshots/dark/payment.jpg" width="170"> |
+| **Light** | <img src="docs/screens/light/booking.jpg" width="170"> | <img src="docs/screens/light/passenger.jpg" width="170"> | <img src="docs/screens/light/payment.jpg" width="170"> |
+| **Dark** | <img src="docs/screens/dark/booking.jpg" width="170"> | <img src="docs/screens/dark/passenger.jpg" width="170"> | <img src="docs/screens/dark/payment.jpg" width="170"> |
 
 ### Pay, and the boarding pass prints
 
@@ -90,8 +90,8 @@ Your cards sit in a wallet you can shuffle through, and paying is one slide of a
 
 | | Printing | Your boarding pass |
 |:---:|:---:|:---:|
-| **Light** | <img src="docs/screenshots/light/printing.jpg" width="170"> | <img src="docs/screenshots/light/boarding-pass.jpg" width="170"> |
-| **Dark** | <img src="docs/screenshots/dark/printing.jpg" width="170"> | <img src="docs/screenshots/dark/boarding-pass.jpg" width="170"> |
+| **Light** | <img src="docs/screens/light/printing.jpg" width="170"> | <img src="docs/screens/light/boarding-pass.jpg" width="170"> |
+| **Dark** | <img src="docs/screens/dark/printing.jpg" width="170"> | <img src="docs/screens/dark/boarding-pass.jpg" width="170"> |
 
 ### Explore
 
@@ -103,8 +103,8 @@ Your cards sit in a wallet you can shuffle through, and paying is one slide of a
 
 | | Explore | A category | Search |
 |:---:|:---:|:---:|:---:|
-| **Light** | <img src="docs/screenshots/light/explore.jpg" width="170"> | <img src="docs/screenshots/light/explore-beaches.jpg" width="170"> | <img src="docs/screenshots/light/explore-search.jpg" width="170"> |
-| **Dark** | <img src="docs/screenshots/dark/explore.jpg" width="170"> | <img src="docs/screenshots/dark/explore-beaches.jpg" width="170"> | <img src="docs/screenshots/dark/explore-search.jpg" width="170"> |
+| **Light** | <img src="docs/screens/light/explore.jpg" width="170"> | <img src="docs/screens/light/explore-beaches.jpg" width="170"> | <img src="docs/screens/light/explore-search.jpg" width="170"> |
+| **Dark** | <img src="docs/screens/dark/explore.jpg" width="170"> | <img src="docs/screens/dark/explore-beaches.jpg" width="170"> | <img src="docs/screens/dark/explore-search.jpg" width="170"> |
 
 ### Hotels
 
@@ -112,8 +112,8 @@ Stays in the city you're flying to, from the day you land. The board on top hold
 
 | | Hotels | Choose a room | Guest details | Booked |
 |:---:|:---:|:---:|:---:|:---:|
-| **Light** | <img src="docs/screenshots/light/hotels.jpg" width="170"> | <img src="docs/screenshots/light/hotel-rooms.jpg" width="170"> | <img src="docs/screenshots/light/hotel-guest.jpg" width="170"> | <img src="docs/screenshots/light/hotel-reserved.jpg" width="170"> |
-| **Dark** | <img src="docs/screenshots/dark/hotels.jpg" width="170"> | <img src="docs/screenshots/dark/hotel-rooms.jpg" width="170"> | <img src="docs/screenshots/dark/hotel-guest.jpg" width="170"> | <img src="docs/screenshots/dark/hotel-reserved.jpg" width="170"> |
+| **Light** | <img src="docs/screens/light/hotels.jpg" width="170"> | <img src="docs/screens/light/hotel-rooms.jpg" width="170"> | <img src="docs/screens/light/hotel-guest.jpg" width="170"> | <img src="docs/screens/light/hotel-reserved.jpg" width="170"> |
+| **Dark** | <img src="docs/screens/dark/hotels.jpg" width="170"> | <img src="docs/screens/dark/hotel-rooms.jpg" width="170"> | <img src="docs/screens/dark/hotel-guest.jpg" width="170"> | <img src="docs/screens/dark/hotel-reserved.jpg" width="170"> |
 
 ### Car rental
 
@@ -125,8 +125,8 @@ Pick up at the airport you land at. Swipe, and the next car drives into the park
 
 | | Rent a car | One way | Driver & extras | Reserved |
 |:---:|:---:|:---:|:---:|:---:|
-| **Light** | <img src="docs/screenshots/light/cars.jpg" width="170"> | <img src="docs/screenshots/light/cars-oneway.jpg" width="170"> | <img src="docs/screenshots/light/car-checkout.jpg" width="170"> | <img src="docs/screenshots/light/cars-reserved.jpg" width="170"> |
-| **Dark** | <img src="docs/screenshots/dark/cars.jpg" width="170"> | <img src="docs/screenshots/dark/cars-oneway.jpg" width="170"> | <img src="docs/screenshots/dark/car-checkout.jpg" width="170"> | <img src="docs/screenshots/dark/cars-reserved.jpg" width="170"> |
+| **Light** | <img src="docs/screens/light/cars.jpg" width="170"> | <img src="docs/screens/light/cars-oneway.jpg" width="170"> | <img src="docs/screens/light/car-checkout.jpg" width="170"> | <img src="docs/screens/light/cars-reserved.jpg" width="170"> |
+| **Dark** | <img src="docs/screens/dark/cars.jpg" width="170"> | <img src="docs/screens/dark/cars-oneway.jpg" width="170"> | <img src="docs/screens/dark/car-checkout.jpg" width="170"> | <img src="docs/screens/dark/cars-reserved.jpg" width="170"> |
 
 ### My trips
 
@@ -134,8 +134,8 @@ Every flight, stay and car you've booked, kept in Supabase so it follows you to 
 
 | | My trips | A stay |
 |:---:|:---:|:---:|
-| **Light** | <img src="docs/screenshots/light/trips.jpg" width="170"> | <img src="docs/screenshots/light/trip-stay.jpg" width="170"> |
-| **Dark** | <img src="docs/screenshots/dark/trips.jpg" width="170"> | <img src="docs/screenshots/dark/trip-stay.jpg" width="170"> |
+| **Light** | <img src="docs/screens/light/trips.jpg" width="170"> | <img src="docs/screens/light/trip-stay.jpg" width="170"> |
+| **Dark** | <img src="docs/screens/dark/trips.jpg" width="170"> | <img src="docs/screens/dark/trip-stay.jpg" width="170"> |
 
 ### Profile and Saved
 
@@ -143,8 +143,8 @@ Your tier and travel stats, counted on the server from your own bookings, and ev
 
 | | Profile | Personal information | Saved flights | Saved places |
 |:---:|:---:|:---:|:---:|:---:|
-| **Light** | <img src="docs/screenshots/light/profile.jpg" width="170"> | <img src="docs/screenshots/light/profile-info.jpg" width="170"> | <img src="docs/screenshots/light/saved.jpg" width="170"> | <img src="docs/screenshots/light/saved-places.jpg" width="170"> |
-| **Dark** | <img src="docs/screenshots/dark/profile.jpg" width="170"> | <img src="docs/screenshots/dark/profile-info.jpg" width="170"> | <img src="docs/screenshots/dark/saved.jpg" width="170"> | <img src="docs/screenshots/dark/saved-places.jpg" width="170"> |
+| **Light** | <img src="docs/screens/light/profile.jpg" width="170"> | <img src="docs/screens/light/profile-info.jpg" width="170"> | <img src="docs/screens/light/saved.jpg" width="170"> | <img src="docs/screens/light/saved-places.jpg" width="170"> |
+| **Dark** | <img src="docs/screens/dark/profile.jpg" width="170"> | <img src="docs/screens/dark/profile-info.jpg" width="170"> | <img src="docs/screens/dark/saved.jpg" width="170"> | <img src="docs/screens/dark/saved-places.jpg" width="170"> |
 
 ### Payment methods and Settings
 
@@ -158,8 +158,8 @@ Adding a card asks one thing at a time. The card on screen fills in as you type,
 
 | | Payment methods | Add a card | Settings |
 |:---:|:---:|:---:|:---:|
-| **Light** | <img src="docs/screenshots/light/payment-methods.jpg" width="170"> | <img src="docs/screenshots/light/add-card.jpg" width="170"> | <img src="docs/screenshots/light/settings.jpg" width="170"> |
-| **Dark** | <img src="docs/screenshots/dark/payment-methods.jpg" width="170"> | <img src="docs/screenshots/dark/add-card.jpg" width="170"> | <img src="docs/screenshots/dark/settings.jpg" width="170"> |
+| **Light** | <img src="docs/screens/light/payment-methods.jpg" width="170"> | <img src="docs/screens/light/add-card.jpg" width="170"> | <img src="docs/screens/light/settings.jpg" width="170"> |
+| **Dark** | <img src="docs/screens/dark/payment-methods.jpg" width="170"> | <img src="docs/screens/dark/add-card.jpg" width="170"> | <img src="docs/screens/dark/settings.jpg" width="170"> |
 
 ---
 

@@ -7,15 +7,16 @@
     <string name="cars_from">From</string>
     <string name="cars_until">Until</string>
     <string name="cars_same_return">Return to same location</string>
-    <string name="cars_or_similar">or similar · %1$d seats · %2$s · %3$s</string>
-    <plurals name="cars_bags">
-        <item quantity="one">%d bag</item>
-        <item quantity="other">%d bags</item>
+    <string name="cars_or_similar">or similar, from %1$s</string>
+    <string name="cars_fact_seats">seats</string>
+    <string name="cars_fact_bags">bags</string>
+    <string name="cars_fact_gears">gearbox</string>
+    <string name="cars_free_cancel">Free cancellation</string>
+    <plurals name="cars_day_count">
+        <item quantity="one">%d day</item>
+        <item quantity="other">%d days</item>
     </plurals>
     <string name="cars_per_day">/ day</string>
-    <string name="cars_supplier_free">%1$s · Free cancellation</string>
-    <string name="cars_select">Select</string>
-    <string name="cars_selected">Selected</string>
     <plurals name="cars_days">
         <item quantity="one">%1$s · %2$d day</item>
         <item quantity="other">%1$s · %2$d days</item>

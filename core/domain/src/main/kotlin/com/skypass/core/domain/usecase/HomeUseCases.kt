@@ -102,8 +102,13 @@ class CreateDefaultSearchUseCase @Inject constructor(private val clock: Clock) {
     companion object {
         const val DEFAULT_LEAD_DAYS = 5L
         const val DEFAULT_STAY_DAYS = 7L
-        /** Departures are on sale this many days ahead. */
-        const val BOOKING_WINDOW_DAYS = 89L
+        /** Departures are on sale this many days ahead, like most airlines. */
+        const val BOOKING_WINDOW_DAYS = 330L
+        /** The last departure in the timetable. */
+        val TIMETABLE_ENDS: LocalDate = LocalDate.of(2027, 11, 15)
+
+        fun lastBookableDate(today: LocalDate): LocalDate =
+            minOf(today.plusDays(BOOKING_WINDOW_DAYS), maxOf(TIMETABLE_ENDS, today))
     }
 }
 

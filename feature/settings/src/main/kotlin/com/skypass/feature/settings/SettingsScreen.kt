@@ -131,9 +131,9 @@ fun SettingsScreen(
                 .navigationBarsPadding(),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            if (state.saveFailed) {
+            if (state.saveFailed || state.airportsFailed) {
                 Text(
-                    stringResource(R.string.settings_save_failed),
+                    stringResource(if (state.saveFailed) R.string.settings_save_failed else R.string.settings_airports_failed),
                     style = SkypassTheme.typography.bodySm,
                     color = colors.danger,
                     modifier = Modifier

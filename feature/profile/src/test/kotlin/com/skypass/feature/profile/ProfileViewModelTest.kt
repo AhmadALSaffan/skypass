@@ -140,4 +140,19 @@ class ProfileViewModelTest {
         assertNull(vm.uiState.value.error)
         assertEquals("Tina Anderson", vm.uiState.value.displayName)
     }
+
+    @Test
+    fun `offline, the home airport isn't guessed, so saving can't overwrite it`() {
+        profiles.result = Outcome.Failure(AppError.Network)
+        val vm = viewModel()
+        vm.onEvent(ProfileEvent.OpenPersonalInfo)
+        vm.onEvent(ProfileEvent.NameChanged("Tina Anderson"))
+        vm.onEvent(ProfileEvent.SavePersonalInfo)
+        assertEquals(ProfileProblem.NoHomeAirport, (vm.uiState.value.sheet as ProfileSheet.PersonalInfo).draft.problem)
+        assertTrue(edits.updates.isEmpty())
+
+        profiles.result = FakeProfileRepository().result
+        vm.onEvent(ProfileEvent.Refresh)
+        assertEquals("JFK", (vm.uiState.value.sheet as ProfileSheet.PersonalInfo).draft.homeCode)
+    }
 }

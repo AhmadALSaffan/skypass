@@ -1,5 +1,8 @@
 package com.skypass.feature.saved
 
+import androidx.compose.animation.slideInHorizontally
+import com.skypass.core.designsystem.theme.LocalBottomBarInset
+import com.skypass.core.designsystem.theme.shimmer
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.tween
@@ -120,6 +123,9 @@ fun SavedRoute(
 fun SavedScreen(state: SavedUiState, onEvent: (SavedEvent) -> Unit, modifier: Modifier = Modifier) {
     val colors = SkypassTheme.colors
     val items = state.items
+    val barInset = LocalBottomBarInset.current
+    // Room at the end for the tab bar and, above it, the Undo bar.
+    val listPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 4.dp, bottom = barInset + 80.dp)
     Box(modifier.fillMaxSize().background(colors.bg).statusBarsPadding()) {
         Column(Modifier.fillMaxSize()) {
             Column(Modifier.padding(horizontal = 20.dp).padding(top = 10.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
@@ -147,7 +153,12 @@ fun SavedScreen(state: SavedUiState, onEvent: (SavedEvent) -> Unit, modifier: Mo
             )
             AnimatedContent(
                 targetState = state.tab,
-                transitionSpec = { fadeIn(tween(Motion.SCREEN)) togetherWith fadeOut(tween(Motion.EXIT)) },
+                transitionSpec = {
+                    // Follows the tab highlight: the next list comes in from its side.
+                    val step = targetState.ordinal.compareTo(initialState.ordinal)
+                    (slideInHorizontally(tween(Motion.SCREEN, easing = Motion.EmphasizedDecelerate)) { step * it / 8 } + fadeIn(tween(Motion.TAB))) togetherWith
+                        fadeOut(tween(Motion.TAB_EXIT))
+                },
                 label = "savedTab",
                 modifier = Modifier.weight(1f),
             ) { tab ->
@@ -159,7 +170,7 @@ fun SavedScreen(state: SavedUiState, onEvent: (SavedEvent) -> Unit, modifier: Mo
                     tab == SavedTab.Flights -> if (items.flights.isEmpty()) {
                         Message(SkypassIcons.Bookmark, R.string.saved_empty_flights, R.string.saved_empty_flights_body, R.string.saved_find_flights) { onEvent(SavedEvent.FindMore) }
                     } else {
-                        LazyColumn(contentPadding = ListPadding, verticalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.fillMaxSize()) {
+                        LazyColumn(contentPadding = listPadding, verticalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.fillMaxSize()) {
                             items(items.flights, key = { it.instanceId }) { flight ->
                                 FlightCard(flight, bookable = flight.isBookable(state.now), onEvent = onEvent, modifier = Modifier.animateItem())
                             }
@@ -168,7 +179,7 @@ fun SavedScreen(state: SavedUiState, onEvent: (SavedEvent) -> Unit, modifier: Mo
                     tab == SavedTab.Stays -> if (items.hotels.isEmpty()) {
                         Message(SkypassIcons.Bed, R.string.saved_empty_stays, R.string.saved_empty_stays_body, R.string.saved_find_stays) { onEvent(SavedEvent.FindMore) }
                     } else {
-                        LazyColumn(contentPadding = ListPadding, verticalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.fillMaxSize()) {
+                        LazyColumn(contentPadding = listPadding, verticalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.fillMaxSize()) {
                             items(items.hotels, key = { it.hotel.id }) { hotel -> HotelCard(hotel, onEvent, Modifier.animateItem()) }
                         }
                     }
@@ -179,7 +190,7 @@ fun SavedScreen(state: SavedUiState, onEvent: (SavedEvent) -> Unit, modifier: Mo
                     } else {
                         LazyVerticalGrid(
                             columns = GridCells.Fixed(2),
-                            contentPadding = ListPadding,
+                            contentPadding = listPadding,
                             horizontalArrangement = Arrangement.spacedBy(12.dp),
                             verticalArrangement = Arrangement.spacedBy(16.dp),
                             modifier = Modifier.fillMaxSize(),
@@ -190,11 +201,9 @@ fun SavedScreen(state: SavedUiState, onEvent: (SavedEvent) -> Unit, modifier: Mo
                 }
             }
         }
-        UndoBar(state, onEvent, Modifier.align(Alignment.BottomCenter))
+        UndoBar(state, onEvent, Modifier.align(Alignment.BottomCenter).padding(bottom = barInset))
     }
 }
-
-private val ListPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 4.dp, bottom = 96.dp)
 
 private val SavedTab.label: Int
     get() = when (this) {
@@ -383,7 +392,7 @@ private fun UndoBar(state: SavedUiState, onEvent: (SavedEvent) -> Unit, modifier
             Text(
                 stringResource(R.string.saved_undo),
                 style = SkypassTheme.typography.label,
-                color = if (colors.isDark) colors.brand else colors.mint,
+                color = if (colors.isDark) colors.brandDeep else colors.accent,
                 modifier = Modifier
                     .clip(Shapes.chip)
                     .clickable(role = Role.Button) { onEvent(SavedEvent.Undo) }
@@ -399,7 +408,7 @@ private const val UNDO_MS = 4_000L
 private fun Message(icon: ImageVector, title: Int, body: Int, action: Int, onAction: () -> Unit) {
     val colors = SkypassTheme.colors
     Column(
-        Modifier.fillMaxSize().padding(horizontal = 32.dp),
+        Modifier.fillMaxSize().padding(horizontal = 32.dp).padding(bottom = LocalBottomBarInset.current),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
     ) {
@@ -419,6 +428,6 @@ private fun Message(icon: ImageVector, title: Int, body: Int, action: Int, onAct
 private fun Skeletons() {
     val colors = SkypassTheme.colors
     Column(Modifier.padding(horizontal = 20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        repeat(3) { Box(Modifier.fillMaxWidth().height(150.dp).clip(Shapes.card).stripes(colors.surfaceSunken, colors.surface.copy(alpha = 0.5f))) }
+        repeat(3) { Box(Modifier.fillMaxWidth().height(150.dp).shimmer(it).background(colors.surface, Shapes.card)) }
     }
 }

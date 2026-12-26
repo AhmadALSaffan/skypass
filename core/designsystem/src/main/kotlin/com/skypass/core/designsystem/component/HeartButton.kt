@@ -43,7 +43,7 @@ fun HeartButton(
 ) {
     val haptics = LocalHapticFeedback.current
     val alert = SkypassTheme.colors.alert
-    val tint by animateColorAsState(if (saved) alert else Color(0xFF1C2550), tween(200), label = "heartTint")
+    val tint by animateColorAsState(if (saved) alert else Color(0xFF101114), tween(200), label = "heartTint")
     var bounces by remember { mutableIntStateOf(0) }
     val scale by animateFloatAsState(
         targetValue = if (bounces % 2 == 1) 1.25f else 1f,

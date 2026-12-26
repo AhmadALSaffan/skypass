@@ -10,6 +10,7 @@ import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import java.time.LocalDateTime
 import java.time.LocalTime
+import kotlin.math.roundToInt
 
 // Wire shapes of Supabase tables / RPCs (snake_case) and their mapping to domain models.
 
@@ -42,7 +43,7 @@ internal data class DestinationDto(
         country = country,
         airportCode = airportCode.trim(),
         category = category,
-        fromPriceUsd = fromPriceUsd.toInt(),
+        fromPriceUsd = fromPriceUsd.roundToInt(),
         tone = parseHex(tone),
         imageUrl = imageUrl,
     )
@@ -86,6 +87,8 @@ internal data class TripDto(
     val destination: String,
     @SerialName("destination_city") val destinationCity: String,
     @SerialName("departure_local") val departureLocal: String,
+    // Optional for the same reason, and for a server without migration 18.
+    @SerialName("arrival_local") val arrivalLocal: String? = null,
     @SerialName("duration_minutes") val durationMinutes: Int,
     val gate: String,
     @SerialName("boarding_time") val boardingTime: String,
@@ -106,6 +109,7 @@ internal data class TripDto(
         destinationCode = destination.trim(),
         destinationCity = destinationCity,
         departure = LocalDateTime.parse(departureLocal),
+        arrival = arrivalLocal?.let(LocalDateTime::parse),
         durationMinutes = durationMinutes,
         gate = gate,
         boardingTime = LocalTime.parse(boardingTime),

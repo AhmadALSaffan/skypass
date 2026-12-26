@@ -4,6 +4,7 @@ import com.skypass.core.model.Deal
 import com.skypass.core.model.Destination
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import kotlin.math.roundToInt
 
 /** Row of `explore_destinations(p_origin)`. */
 @Serializable
@@ -24,7 +25,7 @@ internal data class ExploreDestinationDto(
         country = country,
         airportCode = airportCode.trim(),
         category = category,
-        fromPriceUsd = fromPriceUsd.toInt(),
+        fromPriceUsd = fromPriceUsd.roundToInt(),
         tone = parseHex(tone),
         imageUrl = imageUrl,
         pricedFromOrigin = fromHome,
@@ -50,7 +51,7 @@ internal data class DealDto(
         originCode = origin.trim(),
         destinationCode = destination.trim(),
         nonstop = nonstop,
-        fromPriceUsd = fromPriceUsd.toInt(),
+        fromPriceUsd = fromPriceUsd.roundToInt(),
         tone = parseHex(tone),
         imageUrl = imageUrl,
     )

@@ -90,11 +90,13 @@ class FakeMyTripsRepository(
     var failure: AppError? = null,
 ) : MyTripsRepository {
     var cancelError: CancelError? = null
+    /** Only the stays can't be loaded. */
+    var staysFailure: AppError? = null
     val cancelled = mutableListOf<String>()
 
     override suspend fun flights(): Outcome<List<FlightBooking>, AppError> = failure?.let { Outcome.Failure(it) } ?: Outcome.Success(flights)
 
-    override suspend fun stays(): Outcome<List<StayBooking>, AppError> = failure?.let { Outcome.Failure(it) } ?: Outcome.Success(stays)
+    override suspend fun stays(): Outcome<List<StayBooking>, AppError> = (staysFailure ?: failure)?.let { Outcome.Failure(it) } ?: Outcome.Success(stays)
 
     override suspend fun cars(): Outcome<List<CarBooking>, AppError> = failure?.let { Outcome.Failure(it) } ?: Outcome.Success(cars)
 

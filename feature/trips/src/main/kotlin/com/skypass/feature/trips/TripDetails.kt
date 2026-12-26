@@ -1,5 +1,6 @@
 package com.skypass.feature.trips
 
+import com.skypass.core.designsystem.component.rememberLockableSheetState
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -23,7 +24,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -59,10 +59,10 @@ import com.skypass.core.model.StayDetails
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun DetailSheet(onEvent: (TripsEvent) -> Unit, content: @Composable ColumnScope.() -> Unit) {
+private fun DetailSheet(cancelling: Boolean, onEvent: (TripsEvent) -> Unit, content: @Composable ColumnScope.() -> Unit) {
     ModalBottomSheet(
         onDismissRequest = { onEvent(TripsEvent.CloseDetail) },
-        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+        sheetState = rememberLockableSheetState(locked = cancelling),
         containerColor = SkypassTheme.colors.bg,
     ) {
         Column(
@@ -166,7 +166,7 @@ private fun Actions(canCancel: Boolean, state: TripsUiState, onEvent: (TripsEven
 @Composable
 internal fun StayDetailSheet(stay: StayBooking, state: TripsUiState, onEvent: (TripsEvent) -> Unit) {
     val colors = SkypassTheme.colors
-    DetailSheet(onEvent) {
+    DetailSheet(state.cancel == CancelStep.Cancelling, onEvent) {
         Box(Modifier.fillMaxWidth().height(150.dp).clip(Shapes.card).stripes(colors.mint)) {
             stay.hotel.imageUrl?.let {
                 AsyncImage(model = it, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.matchParentSize())
@@ -240,7 +240,7 @@ internal fun StayDetailSheet(stay: StayBooking, state: TripsUiState, onEvent: (T
 @Composable
 internal fun CarDetailSheet(car: CarBooking, state: TripsUiState, onEvent: (TripsEvent) -> Unit) {
     val colors = SkypassTheme.colors
-    DetailSheet(onEvent) {
+    DetailSheet(state.cancel == CancelStep.Cancelling, onEvent) {
         Box(
             Modifier.fillMaxWidth().height(150.dp).clip(Shapes.card).background(Color(car.car.stageColor)),
             contentAlignment = Alignment.Center,

@@ -38,6 +38,9 @@ object Motion {
     const val ENTER = 420
     const val EXIT = 180
     const val SCREEN = 360
+    /** Switching tabs happens constantly, so it stays quick. */
+    const val TAB = 220
+    const val TAB_EXIT = 90
     const val COUNT = 900
     const val STAGGER = 55
     const val MAX_STAGGER_STEPS = 8
@@ -148,7 +151,7 @@ fun Modifier.pressScale(interactionSource: MutableInteractionSource, pressed: Fl
     val scale by animateFloatAsState(
         targetValue = if (isPressed) pressed else 1f,
         animationSpec = if (isPressed) tween(Durations.FAST, easing = Motion.Emphasized)
-        else spring(dampingRatio = 0.5f, stiffness = Spring.StiffnessMedium),
+        else spring(dampingRatio = 0.6f, stiffness = Spring.StiffnessMedium),
         label = "pressScale",
     )
     graphicsLayer {

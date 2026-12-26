@@ -34,6 +34,7 @@ import com.skypass.core.model.ReservationError
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.receiveAsFlow
@@ -90,7 +91,7 @@ data class CarsUiState(
     val firstBookableDate: LocalDate = LocalDate.now(),
 ) {
     val isEmpty: Boolean get() = !loading && error == null && cars.isEmpty()
-    val canReserve: Boolean get() = selected != null && problem == null && reserve == CarReserveState.Idle
+    val canReserve: Boolean get() = !loading && error == null && selected != null && problem == null && reserve == CarReserveState.Idle
 }
 
 sealed interface CarsEvent {
@@ -154,6 +155,7 @@ class CarsViewModel @Inject constructor(
 
     private var airports: List<Airport> = emptyList()
     private var all: List<Car> = emptyList()
+    private var carsJob: Job? = null
 
     /** One per reservation, so a retry after a dropped connection never books twice. */
     private val attemptId: String
@@ -203,19 +205,19 @@ class CarsViewModel @Inject constructor(
             }
             CarsEvent.DismissDates -> _uiState.update { it.copy(pickingDates = false) }
             CarsEvent.Reserve -> openCheckout()
-            is CarsEvent.DriverChanged -> updateCheckout { sheet ->
+            is CarsEvent.DriverChanged -> editCheckout { sheet ->
                 val problems = if (sheet.problems.isEmpty()) sheet.problems else validateContact(event.driver)
                 sheet.copy(details = sheet.details.copy(driver = event.driver), problems = problems)
             }
-            is CarsEvent.SelectAge -> updateCheckout { it.copy(details = it.details.copy(age = event.age)) }
-            is CarsEvent.FlightChanged -> updateCheckout { sheet ->
+            is CarsEvent.SelectAge -> editCheckout { it.copy(details = it.details.copy(age = event.age)) }
+            is CarsEvent.FlightChanged -> editCheckout { sheet ->
                 val flight = event.flightNumber.uppercase().take(MAX_FLIGHT)
                 sheet.copy(
                     details = sheet.details.copy(flightNumber = flight),
                     flightInvalid = sheet.flightInvalid && !ReserveCarUseCase.FLIGHT_NUMBER.matches(flight.trim()),
                 )
             }
-            is CarsEvent.ToggleExtra -> updateCheckout { sheet ->
+            is CarsEvent.ToggleExtra -> editCheckout { sheet ->
                 val extras = sheet.details.extras.let { if (event.extra in it) it - event.extra else it + event.extra }
                 sheet.copy(details = sheet.details.copy(extras = extras))
             }
@@ -254,7 +256,9 @@ class CarsViewModel @Inject constructor(
 
     private fun loadCars(code: String) {
         _uiState.update { it.copy(loading = true, error = null) }
-        viewModelScope.launch {
+        // Only the latest pick-up airport may fill the list.
+        carsJob?.cancel()
+        carsJob = viewModelScope.launch {
             when (val result = getCars(code)) {
                 is Outcome.Failure -> _uiState.update { it.copy(loading = false, error = result.error) }
                 is Outcome.Success -> {
@@ -311,13 +315,28 @@ class CarsViewModel @Inject constructor(
         }
         _uiState.update { it.copy(reserve = CarReserveState.Reserving, reserveError = null) }
         viewModelScope.launch {
-            when (val result = reserveCar(car, rental, sheet.details, attemptId)) {
+            when (val result = reserveCar(car, rental, sheet.details, attemptFor(car, rental, sheet.details))) {
                 is Outcome.Success -> _uiState.update {
                     it.copy(reserve = CarReserveState.Reserved(result.value, car, sheet.details), checkout = null)
                 }
                 is Outcome.Failure -> _uiState.update { it.copy(reserve = CarReserveState.Idle, reserveError = result.error) }
             }
         }
+    }
+
+    /** What the traveller changes in Driver & extras; locked while the car is being reserved. */
+    private fun editCheckout(transform: (CheckoutSheet) -> CheckoutSheet) {
+        if (_uiState.value.reserve != CarReserveState.Reserving) updateCheckout(transform)
+    }
+
+    /**
+     * The key the server recognises a retry by. It follows the car, the trip and what's paid for:
+     * after a failure the traveller may change them, and that is a new booking, not a retry.
+     */
+    private fun attemptFor(car: Car, rental: Rental, details: DriverDetails): String {
+        val extras = details.extras.map { it.apiValue }.sorted()
+        val content = listOf(attemptId, car.id, rental.pickup.label, rental.dropoff.label, rental.pickupAt, rental.dropoffAt, details.age.apiValue, extras)
+        return UUID.nameUUIDFromBytes(content.joinToString("|").toByteArray()).toString()
     }
 
     /** Edits the open Driver & extras sheet and reprices it. */

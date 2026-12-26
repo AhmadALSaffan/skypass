@@ -1,5 +1,6 @@
 package com.skypass.feature.payment
 
+import com.skypass.core.domain.usecase.toPaymentMethod
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -65,7 +66,7 @@ data class PaymentUiState(
 ) {
     val method: PaymentMethod? get() = methods.getOrNull(selectedMethod)
     val seats: List<String> get() = legs.flatMap { leg -> leg.seats.map { it.code } }
-    val canPay: Boolean get() = !loading && error == null && payState == PayState.Idle && method != null
+    val canPay: Boolean get() = !loading && error == null && payState == PayState.Idle && method != null && !promoChecking
 }
 
 sealed interface PaymentEvent {
@@ -122,9 +123,9 @@ class PaymentViewModel @Inject constructor(
     fun onEvent(event: PaymentEvent) {
         when (event) {
             is PaymentEvent.SelectMethod -> if (_uiState.value.payState == PayState.Idle) _uiState.update { it.copy(selectedMethod = event.index) }
-            is PaymentEvent.PromoChanged -> _uiState.update { it.copy(promoInput = event.text.uppercase().filter(Char::isLetterOrDigit).take(16), promoProblem = null) }
+            is PaymentEvent.PromoChanged -> if (_uiState.value.payState == PayState.Idle) _uiState.update { it.copy(promoInput = event.text.uppercase().filter(Char::isLetterOrDigit).take(16), promoProblem = null) }
             PaymentEvent.ApplyPromo -> applyPromo()
-            PaymentEvent.RemovePromo -> reprice { it.copy(promo = null, promoInput = "") }
+            PaymentEvent.RemovePromo -> if (_uiState.value.payState == PayState.Idle) reprice { it.copy(promo = null, promoInput = "") }
             PaymentEvent.Pay -> pay()
             PaymentEvent.Retry -> load()
             PaymentEvent.DismissPayError -> _uiState.update { it.copy(payError = null) }
@@ -165,7 +166,7 @@ class PaymentViewModel @Inject constructor(
 
     private fun applyPromo() {
         val code = _uiState.value.promoInput
-        if (code.isBlank() || _uiState.value.promoChecking) return
+        if (code.isBlank() || _uiState.value.promoChecking || _uiState.value.payState != PayState.Idle) return
         _uiState.update { it.copy(promoChecking = true, promoProblem = null) }
         viewModelScope.launch {
             when (val result = checkPromo(code)) {
@@ -227,8 +228,10 @@ class PaymentViewModel @Inject constructor(
         viewModelScope.launch {
             when (val result = addCard(form.draft)) {
                 is Outcome.Success -> {
-                    val methods = getPaymentMethods(observeSession().first())
-                    val index = methods.indexOfFirst { it.cardId == result.value.id }.coerceAtLeast(0)
+                    val loaded = getPaymentMethods(observeSession().first())
+                    // The list may fail to load right after saving; the new card must still be the one that pays.
+                    val methods = if (loaded.any { it.cardId == result.value.id }) loaded else listOf(result.value.toPaymentMethod()) + loaded
+                    val index = methods.indexOfFirst { it.cardId == result.value.id }
                     _uiState.update { it.copy(cardForm = null, methods = methods, selectedMethod = index, payError = null) }
                 }
                 is Outcome.Failure -> _uiState.update { it.copy(cardForm = it.cardForm?.copy(saving = false, failed = true)) }

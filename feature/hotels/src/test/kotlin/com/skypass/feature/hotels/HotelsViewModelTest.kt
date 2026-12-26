@@ -227,4 +227,23 @@ class HotelsViewModelTest {
         vm.onEvent(HotelsEvent.Retry)
         assertEquals(4, vm.uiState.value.hotels.size)
     }
+
+    @Test
+    fun `another room after a failure is a new booking, the same room is a retry`() {
+        val keys = mutableListOf<String>()
+        val vm = viewModel()
+        vm.onEvent(HotelsEvent.ViewRooms(TestHotels.KOWHAI))
+        fun reserveAndForget() {
+            // The server books the room, but the answer never arrives.
+            vm.onEvent(HotelsEvent.Reserve)
+            keys += hotels.reservations.keys.last()
+        }
+        hotels.loseAnswers = true
+        reserveAndForget()
+        reserveAndForget()
+        vm.onEvent(HotelsEvent.SelectRoom(RoomType.Suite))
+        reserveAndForget()
+        assertEquals(keys[0], keys[1])
+        assertEquals(2, keys.toSet().size)
+    }
 }

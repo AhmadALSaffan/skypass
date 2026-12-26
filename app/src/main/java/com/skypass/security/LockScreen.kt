@@ -1,5 +1,13 @@
 package com.skypass.security
 
+import androidx.activity.compose.LocalActivity
+import androidx.compose.runtime.SideEffect
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
+import androidx.compose.ui.window.DialogWindowProvider
+import androidx.core.view.WindowCompat
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -62,6 +70,31 @@ fun LockScreen(onUnlocked: () -> Unit) {
         delay(PROMPT_DELAY_MS)
         ask()
     }
+    // Covers this window at once; the dialog below also covers any open sheet, which has its own window.
+    Box(Modifier.fillMaxSize().background(colors.bg))
+    val activity = LocalActivity.current
+    Dialog(
+        // Back leaves the app, like the home gesture: it must not reveal what's locked.
+        onDismissRequest = { activity?.moveTaskToBack(true) },
+        properties = DialogProperties(dismissOnClickOutside = false, usePlatformDefaultWidth = false, decorFitsSystemWindows = false),
+    ) {
+        LockContent(onUnlock = { scope.launch { ask() } })
+    }
+}
+
+@Composable
+private fun LockContent(onUnlock: () -> Unit) {
+    val colors = SkypassTheme.colors
+    val view = LocalView.current
+    val lightBars = colors.bg.luminance() > 0.5f
+    SideEffect {
+        val window = (view.parent as? DialogWindowProvider)?.window ?: return@SideEffect
+        window.setWindowAnimations(0)
+        WindowCompat.getInsetsController(window, view).apply {
+            isAppearanceLightStatusBars = lightBars
+            isAppearanceLightNavigationBars = lightBars
+        }
+    }
     Box(
         Modifier
             .fillMaxSize()
@@ -83,7 +116,7 @@ fun LockScreen(onUnlocked: () -> Unit) {
             Text(stringResource(R.string.lock_title), style = SkypassTheme.typography.titleLg, color = colors.ink)
             Text(stringResource(R.string.lock_body), style = SkypassTheme.typography.bodySm, color = colors.text2, textAlign = TextAlign.Center)
             Spacer(Modifier.height(8.dp))
-            PrimaryButton(stringResource(R.string.lock_unlock), onClick = { scope.launch { ask() } }, modifier = Modifier.fillMaxWidth())
+            PrimaryButton(stringResource(R.string.lock_unlock), onClick = onUnlock, modifier = Modifier.fillMaxWidth())
         }
     }
 }

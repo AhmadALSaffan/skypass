@@ -1,5 +1,6 @@
 package com.skypass.feature.cars
 
+import com.skypass.core.designsystem.component.rememberLockableSheetState
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
@@ -23,7 +24,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
@@ -68,7 +68,7 @@ internal fun CheckoutSheet(sheet: CheckoutSheet, car: Car, rental: Rental, state
     val price = sheet.price
     ModalBottomSheet(
         onDismissRequest = { onEvent(CarsEvent.DismissCheckout) },
-        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+        sheetState = rememberLockableSheetState(locked = state.reserve == CarReserveState.Reserving),
         containerColor = colors.bg,
     ) {
         Column(Modifier.navigationBarsPadding().imePadding()) {

@@ -1,5 +1,6 @@
 package com.skypass.feature.hotels
 
+import com.skypass.core.designsystem.component.rememberLockableSheetState
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
@@ -35,7 +36,6 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -96,7 +96,7 @@ internal fun RoomsSheet(sheet: RoomsSheet, stay: Stay, onEvent: (HotelsEvent) ->
     val colors = SkypassTheme.colors
     ModalBottomSheet(
         onDismissRequest = { onEvent(HotelsEvent.DismissRooms) },
-        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+        sheetState = rememberLockableSheetState(locked = sheet.state == ReserveState.Reserving),
         containerColor = colors.bg,
     ) {
         val page = when {

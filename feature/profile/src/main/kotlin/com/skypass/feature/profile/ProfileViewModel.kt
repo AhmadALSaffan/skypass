@@ -75,7 +75,6 @@ sealed interface ProfileEvent {
     data object PickHomeAirport : ProfileEvent
     data class AirportQueryChanged(val text: String) : ProfileEvent
     data class AirportPicked(val airport: Airport) : ProfileEvent
-    data object CancelAirportPick : ProfileEvent
     data object SavePersonalInfo : ProfileEvent
 }
 
@@ -133,7 +132,6 @@ class ProfileViewModel @Inject constructor(
             is ProfileEvent.AirportPicked -> updateDraft {
                 it.copy(homeAirport = event.airport, homeCode = event.airport.code, pickingAirport = false, problem = null, failed = false)
             }
-            ProfileEvent.CancelAirportPick -> updateDraft { it.copy(pickingAirport = false) }
             ProfileEvent.SavePersonalInfo -> savePersonalInfo()
         }
     }
@@ -142,7 +140,14 @@ class ProfileViewModel @Inject constructor(
         if (!quiet) _uiState.update { it.copy(loading = it.overview == null, error = null) }
         viewModelScope.launch {
             when (val result = getOverview()) {
-                is Outcome.Success -> _uiState.update { it.copy(overview = result.value, loading = false, error = null) }
+                is Outcome.Success -> {
+                    _uiState.update { it.copy(overview = result.value, loading = false, error = null) }
+                    result.value.profile?.homeAirport?.let { code ->
+                        updateDraft { d ->
+                            if (d.homeCode.isNotEmpty()) d else d.copy(homeCode = code, homeAirport = airports.firstOrNull { it.code == code })
+                        }
+                    }
+                }
                 // A quiet refresh that fails keeps what's on screen.
                 is Outcome.Failure -> _uiState.update { if (quiet && it.overview != null) it else it.copy(loading = false, error = result.error) }
             }
@@ -152,7 +157,8 @@ class ProfileViewModel @Inject constructor(
     private fun openPersonalInfo() {
         val state = _uiState.value
         val profile = state.overview?.profile
-        val code = profile?.homeAirport ?: DEFAULT_HOME
+        // Unknown until the profile has loaded; a guess here would overwrite the saved airport.
+        val code = profile?.homeAirport.orEmpty()
         _uiState.update {
             it.copy(
                 sheet = ProfileSheet.PersonalInfo(
@@ -201,7 +207,6 @@ class ProfileViewModel @Inject constructor(
     }
 
     private companion object {
-        const val DEFAULT_HOME = "JFK"
         const val MAX_NAME = 80
     }
 }

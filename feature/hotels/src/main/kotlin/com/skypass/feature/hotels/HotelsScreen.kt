@@ -1,23 +1,27 @@
 package com.skypass.feature.hotels
 
+import com.skypass.core.designsystem.component.BoardPanel
+import com.skypass.core.designsystem.component.BoardTopBar
+import com.skypass.core.designsystem.component.Eyebrow
+import com.skypass.core.designsystem.component.Perforation
+import com.skypass.core.designsystem.component.PhotoTag
+import com.skypass.core.designsystem.component.RollingText
+import com.skypass.core.designsystem.component.photoScrim
+import com.skypass.core.designsystem.component.scrollParallax
+import com.skypass.core.designsystem.theme.photoSettle
+import androidx.compose.ui.graphics.RectangleShape
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import java.time.LocalDate
+import com.skypass.core.designsystem.theme.shimmer
 import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.net.Uri
-import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.animation.core.spring
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -29,12 +33,10 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
@@ -48,13 +50,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -133,25 +131,34 @@ fun HotelsRoute(onBack: () -> Unit, onOpenMyTrips: () -> Unit, viewModel: Hotels
 @Composable
 fun HotelsScreen(state: HotelsUiState, onEvent: (HotelsEvent) -> Unit, onBack: () -> Unit, modifier: Modifier = Modifier) {
     val colors = SkypassTheme.colors
-    Column(modifier.fillMaxSize().background(colors.bg).statusBarsPadding()) {
-        Header(state.stay, onBack = onBack, onEdit = { onEvent(HotelsEvent.EditStay) }, onMap = { onEvent(HotelsEvent.OpenMap) })
-        LazyRow(
-            contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 16.dp),
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
-        ) {
-            items(HotelFilter.entries) { filter ->
-                FilterChip(filter.label, selected = filter == state.filter, onClick = { onEvent(HotelsEvent.SelectFilter(filter)) })
-            }
+    Column(modifier.fillMaxSize().background(colors.bg)) {
+        BoardTopBar(stringResource(R.string.hotels_top), onBack = onBack) {
+            IconCircleButton(
+                SkypassIcons.Map,
+                stringResource(R.string.hotels_map),
+                { onEvent(HotelsEvent.OpenMap) },
+                container = colors.boardRaised,
+                tint = colors.onBoard,
+                iconSize = 19.dp,
+            )
         }
         val bottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
         LazyColumn(
-            contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 14.dp, bottom = bottom + 40.dp),
+            contentPadding = PaddingValues(bottom = bottom + 40.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
             modifier = Modifier.weight(1f),
         ) {
+            item(key = "board") { StayBoard(state.stay, onEdit = { onEvent(HotelsEvent.EditStay) }) }
+            item(key = "filters") {
+                LazyRow(contentPadding = PaddingValues(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    items(HotelFilter.entries) { filter ->
+                        FilterChip(filter.label, selected = filter == state.filter, onClick = { onEvent(HotelsEvent.SelectFilter(filter)) })
+                    }
+                }
+            }
             when {
-                state.error != null -> item(key = "error") { OfflineCard(onRetry = { onEvent(HotelsEvent.Retry) }) }
-                state.loading || state.stay == null -> items(2, key = { "skeleton-$it" }) { SkeletonCard(it) }
+                state.error != null -> item(key = "error") { Box(Modifier.padding(horizontal = 20.dp)) { OfflineCard(onRetry = { onEvent(HotelsEvent.Retry) }) } }
+                state.loading || state.stay == null -> items(2, key = { "skeleton-$it" }) { Box(Modifier.padding(horizontal = 20.dp)) { SkeletonCard(it) } }
                 state.isEmpty -> item(key = "empty") {
                     Text(
                         stringResource(R.string.hotels_empty),
@@ -171,7 +178,7 @@ fun HotelsScreen(state: HotelsUiState, onEvent: (HotelsEvent) -> Unit, onBack: (
                             saved = hotel.id in state.savedIds,
                             onToggleSaved = { onEvent(HotelsEvent.ToggleSaved(hotel)) },
                             onViewRooms = { onEvent(HotelsEvent.ViewRooms(hotel)) },
-                            modifier = Modifier.animateItem().reveal(index.coerceAtMost(4)),
+                            modifier = Modifier.padding(horizontal = 20.dp).animateItem().reveal(index.coerceAtMost(4)),
                         )
                     }
                 }
@@ -187,46 +194,70 @@ fun HotelsScreen(state: HotelsUiState, onEvent: (HotelsEvent) -> Unit, onBack: (
 // Header
 // ---------------------------------------------------------------------------------------------
 
+/** The city and the stay on a board. All of it opens the stay's editor. */
 @Composable
-private fun Header(stay: Stay?, onBack: () -> Unit, onEdit: () -> Unit, onMap: () -> Unit) {
+private fun StayBoard(stay: Stay?, onEdit: () -> Unit) {
     val colors = SkypassTheme.colors
-    Row(
-        Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 6.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        IconCircleButton(SkypassIcons.ArrowLeft, "Back", onBack)
+    BoardPanel {
+        if (stay == null) {
+            Box(Modifier.fillMaxWidth().height(150.dp).shimmer().background(colors.boardRaised, Shapes.card))
+            return@BoardPanel
+        }
+        Text(
+            stringResource(R.string.hotels_title, stay.city),
+            style = SkypassTheme.typography.display,
+            color = colors.onBoard,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.reveal(0),
+        )
+        val interaction = remember { MutableInteractionSource() }
         Column(
             Modifier
-                .weight(1f)
-                .clip(Shapes.sm)
-                .clickable(enabled = stay != null, role = Role.Button, onClickLabel = stringResource(R.string.hotels_edit_stay), onClick = onEdit)
-                .padding(vertical = 4.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(2.dp),
+                .reveal(1)
+                .pressScale(interaction, 0.98f)
+                .fillMaxWidth()
+                .clip(Shapes.card)
+                .background(colors.boardRaised)
+                .clickable(interaction, null, role = Role.Button, onClickLabel = stringResource(R.string.hotels_edit_stay), onClick = onEdit)
+                .padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
-            Text(
-                stay?.let { stringResource(R.string.hotels_title, it.city) } ?: "",
-                style = SkypassTheme.typography.topBar,
-                color = colors.ink,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-            if (stay != null) {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text(
-                        "${stay.dateRange()} · ${pluralStringResource(R.plurals.hotels_rooms, stay.rooms, stay.rooms)} · " +
-                            pluralStringResource(R.plurals.hotels_guests, stay.guests, stay.guests),
-                        style = SkypassTheme.typography.caption,
-                        color = colors.text2,
-                    )
-                    Icon(SkypassIcons.ChevronDown, contentDescription = null, tint = colors.text2, modifier = Modifier.size(12.dp))
-                }
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                StayDate(stringResource(R.string.hotels_check_in), stay.checkIn, Alignment.Start, Modifier.weight(1f))
+                Text(
+                    pluralStringResource(R.plurals.hotels_nights, stay.nights, stay.nights),
+                    style = SkypassTheme.typography.labelSm,
+                    color = colors.onAccent,
+                    modifier = Modifier.background(colors.accent, Shapes.pill).padding(horizontal = 12.dp, vertical = 6.dp),
+                )
+                StayDate(stringResource(R.string.hotels_check_out), stay.checkOut, Alignment.End, Modifier.weight(1f))
+            }
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Icon(SkypassIcons.User, contentDescription = null, tint = colors.onBoard2, modifier = Modifier.size(16.dp))
+                Text(
+                    pluralStringResource(R.plurals.hotels_rooms, stay.rooms, stay.rooms) + ", " + pluralStringResource(R.plurals.hotels_guests, stay.guests, stay.guests),
+                    style = SkypassTheme.typography.bodySm,
+                    color = colors.onBoard2,
+                    modifier = Modifier.weight(1f),
+                )
+                Text(stringResource(R.string.hotels_change), style = SkypassTheme.typography.labelSm, color = colors.accent)
             }
         }
-        IconCircleButton(SkypassIcons.Map, stringResource(R.string.hotels_map), onMap, iconSize = 19.dp)
     }
 }
+
+@Composable
+private fun StayDate(label: String, date: LocalDate, align: Alignment.Horizontal, modifier: Modifier = Modifier) {
+    val colors = SkypassTheme.colors
+    Column(modifier, horizontalAlignment = align, verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        Eyebrow(label, color = colors.onBoard2)
+        RollingText(date.format(DayMonth), style = SkypassTheme.typography.figureSm, color = colors.onBoard)
+        Text(date.format(Weekday), style = SkypassTheme.typography.caption, color = colors.onBoard2)
+    }
+}
+
+private val Weekday = DateTimeFormatter.ofPattern("EEEE")
 
 // ---------------------------------------------------------------------------------------------
 // Hotel card (board 09)
@@ -249,17 +280,31 @@ private fun HotelCard(
             .clip(Shapes.hero)
             .background(colors.surface),
     ) {
-        Box(Modifier.fillMaxWidth().height(160.dp)) {
-            var shown by remember { mutableStateOf(false) }
-            Box(Modifier.matchParentSize().then(if (shown) Modifier else Modifier.stripes(colors.lavender)))
+        var shown by remember { mutableStateOf(false) }
+        Box(Modifier.fillMaxWidth().height(232.dp).clip(RectangleShape).then(if (shown) Modifier else Modifier.stripes(colors.lavender))) {
             if (hotel.imageUrl != null) {
                 AsyncImage(
                     model = ImageRequest.Builder(LocalPlatformContext.current).data(hotel.imageUrl).crossfade(true).build(),
-                    contentDescription = hotel.name,
+                    contentDescription = null,
                     contentScale = ContentScale.Crop,
                     onSuccess = { shown = true },
-                    modifier = Modifier.matchParentSize(),
+                    modifier = Modifier.matchParentSize().photoScrim().scrollParallax().photoSettle(shown),
                 )
+            }
+            val rating = String.format(Locale.US, "%.1f", hotel.rating)
+            val reviews = pluralStringResource(R.plurals.hotels_reviews, hotel.reviewCount, NumberFormat.getIntegerInstance().format(hotel.reviewCount))
+            val ratingLabel = stringResource(R.string.hotels_rating, rating) + ", " + reviews
+            Row(
+                Modifier
+                    .padding(12.dp)
+                    .background(Color(0xFF101114), Shapes.tile)
+                    .padding(4.dp)
+                    .clearAndSetSemantics { contentDescription = ratingLabel },
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                PhotoTag(rating)
+                Text(reviews, style = SkypassTheme.typography.caption, color = Color.White, modifier = Modifier.padding(end = 6.dp))
             }
             HeartButton(
                 saved = saved,
@@ -268,84 +313,47 @@ private fun HotelCard(
                 unsaveLabel = stringResource(R.string.hotels_unsave),
                 modifier = Modifier.align(Alignment.TopEnd).padding(10.dp),
             )
-            if (hotel.freeCancellation) {
+            val ink = if (shown) Color.White else colors.onPastel
+            Column(Modifier.align(Alignment.BottomStart).padding(16.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                val starsLabel = stringResource(R.string.hotels_stars, hotel.stars)
                 Text(
-                    stringResource(R.string.hotels_free_cancel),
-                    style = SkypassTheme.typography.pill,
-                    color = Color(0xFF0B4642),
-                    modifier = Modifier
-                        .align(Alignment.BottomStart)
-                        .padding(12.dp)
-                        .background(Color.White, Shapes.pill)
-                        .padding(horizontal = 10.dp, vertical = 5.dp),
+                    "★".repeat(hotel.stars),
+                    style = SkypassTheme.typography.caption.copy(letterSpacing = 2.sp),
+                    color = if (shown) colors.accent else colors.onPastel,
+                    modifier = Modifier.semantics { contentDescription = starsLabel },
                 )
+                Text(hotel.name, style = SkypassTheme.typography.figureSm, color = ink, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                Text(stringResource(R.string.hotels_area, hotel.area, formatKm(hotel.distanceKm)), style = SkypassTheme.typography.bodySm, color = ink)
             }
         }
-        Column(Modifier.padding(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Row(verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    Text(hotel.name, style = SkypassTheme.typography.titleSm, color = colors.ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Column(Modifier.padding(start = 16.dp, end = 16.dp, top = 14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Text(hotel.amenities.joinToString(", "), style = SkypassTheme.typography.bodySm, color = colors.text2)
+            if (hotel.freeCancellation) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Icon(SkypassIcons.Check, contentDescription = null, tint = colors.brand, modifier = Modifier.size(14.dp))
+                    Text(stringResource(R.string.hotels_free_cancel), style = SkypassTheme.typography.labelSm, color = colors.brand)
+                }
+            }
+        }
+        Perforation(notchColor = colors.bg, modifier = Modifier.padding(vertical = 6.dp))
+        Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
+                Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text(usd(hotel.pricePerNightUsd), style = SkypassTheme.typography.figure, color = colors.ink)
                     Text(
-                        stringResource(R.string.hotels_area, hotel.area, formatKm(hotel.distanceKm)),
+                        stringResource(R.string.hotels_per_night),
                         style = SkypassTheme.typography.caption,
                         color = colors.text2,
+                        modifier = Modifier.padding(bottom = 3.dp),
                     )
                 }
-                val reviews = pluralStringResource(R.plurals.hotels_reviews, hotel.reviewCount, NumberFormat.getIntegerInstance().format(hotel.reviewCount))
-                val rating = String.format(Locale.US, "%.1f", hotel.rating)
-                val ratingLabel = stringResource(R.string.hotels_rating, rating) + ", " + reviews
-                Column(
-                    horizontalAlignment = Alignment.End,
-                    verticalArrangement = Arrangement.spacedBy(2.dp),
-                    modifier = Modifier.semantics(mergeDescendants = true) {
-                        contentDescription = ratingLabel
-                    },
-                ) {
-                    Text(
-                        rating,
-                        style = SkypassTheme.typography.labelSm.copy(fontWeight = FontWeight.ExtraBold),
-                        color = Color.White,
-                        modifier = Modifier.background(Color(0xFF0F5B56), RoundedCornerShape(9.dp)).padding(horizontal = 8.dp, vertical = 4.dp),
-                    )
-                    Text(reviews, style = SkypassTheme.typography.caption.copy(fontSize = 10.sp), color = colors.text2)
-                }
+                Text(
+                    pluralStringResource(R.plurals.hotels_nights_total, nights, usd(hotel.pricePerNightUsd * nights), nights),
+                    style = SkypassTheme.typography.caption,
+                    color = colors.text2,
+                )
             }
-            val starsLabel = stringResource(R.string.hotels_stars, hotel.stars)
-            Text(
-                "★".repeat(hotel.stars),
-                style = SkypassTheme.typography.caption.copy(letterSpacing = 2.sp),
-                color = Color(0xFFF5B400),
-                modifier = Modifier.semantics { contentDescription = starsLabel },
-            )
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                hotel.amenities.forEach { amenity ->
-                    Text(
-                        amenity,
-                        style = SkypassTheme.typography.pill.copy(fontWeight = FontWeight.SemiBold),
-                        color = colors.ink,
-                        modifier = Modifier.background(colors.bg, RoundedCornerShape(9.dp)).padding(horizontal = 9.dp, vertical = 5.dp),
-                    )
-                }
-            }
-            Row(Modifier.fillMaxWidth().padding(top = 4.dp), verticalAlignment = Alignment.Bottom) {
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
-                    Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                        Text(usd(hotel.pricePerNightUsd), style = SkypassTheme.typography.figure, color = colors.ink)
-                        Text(
-                            stringResource(R.string.hotels_per_night),
-                            style = SkypassTheme.typography.caption,
-                            color = colors.text2,
-                            modifier = Modifier.padding(bottom = 3.dp),
-                        )
-                    }
-                    Text(
-                        pluralStringResource(R.plurals.hotels_nights_total, nights, usd(hotel.pricePerNightUsd * nights), nights),
-                        style = SkypassTheme.typography.caption.copy(fontSize = 11.sp),
-                        color = colors.text2,
-                    )
-                }
-                ViewRoomsButton(onViewRooms)
-            }
+            ViewRoomsButton(onViewRooms)
         }
     }
 }
@@ -359,12 +367,12 @@ private fun ViewRoomsButton(onClick: () -> Unit) {
             .pressScale(interaction)
             .height(44.dp)
             .clip(RoundedCornerShape(14.dp))
-            .background(colors.ink)
+            .background(colors.accent)
             .clickable(interaction, null, role = Role.Button, onClick = onClick)
             .padding(horizontal = 18.dp),
         contentAlignment = Alignment.Center,
     ) {
-        Text(stringResource(R.string.hotels_view_rooms), style = SkypassTheme.typography.labelMd.copy(fontWeight = FontWeight.Bold), color = colors.onInk)
+        Text(stringResource(R.string.hotels_view_rooms), style = SkypassTheme.typography.labelMd.copy(fontWeight = FontWeight.Bold), color = colors.onAccent)
     }
 }
 
@@ -373,16 +381,10 @@ private fun formatKm(km: Double): String = if (km % 1.0 == 0.0) km.toInt().toStr
 @Composable
 private fun SkeletonCard(index: Int) {
     val colors = SkypassTheme.colors
-    val pulse by rememberInfiniteTransition(label = "skeleton").animateFloat(
-        initialValue = 0.55f,
-        targetValue = 1f,
-        animationSpec = infiniteRepeatable(tween(900, delayMillis = index * 150), RepeatMode.Reverse),
-        label = "pulse",
-    )
     Column(
-        Modifier.fillMaxWidth().graphicsLayer { alpha = pulse }.clip(Shapes.hero).background(colors.surface),
+        Modifier.fillMaxWidth().shimmer(index).clip(Shapes.hero).background(colors.surface),
     ) {
-        Box(Modifier.fillMaxWidth().height(160.dp).stripes(if (index == 0) colors.lavender else colors.sky))
+        Box(Modifier.fillMaxWidth().height(232.dp).stripes(if (index == 0) colors.lavender else colors.sky))
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Box(Modifier.width(180.dp).height(14.dp).background(colors.border, Shapes.xs))
             Box(Modifier.width(120.dp).height(10.dp).background(colors.borderSoft, Shapes.xs))

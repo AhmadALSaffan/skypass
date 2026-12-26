@@ -1,5 +1,12 @@
 package com.skypass.feature.home
 
+import com.skypass.core.designsystem.theme.LocalBottomBarInset
+import com.skypass.core.designsystem.theme.DarkStatusBar
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.graphics.Color
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.derivedStateOf
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -74,6 +81,10 @@ fun HomeRoute(
             }
         }
     }
+    LifecycleResumeEffect(viewModel) {
+        viewModel.onEvent(HomeEvent.Refresh)
+        onPauseOrDispose { }
+    }
     HomeScreen(
         uiState = uiState,
         onEvent = viewModel::onEvent,
@@ -85,6 +96,9 @@ fun HomeRoute(
 
 private const val SEARCH_ITEM = 2
 
+/** How far the sky reaches down behind the search card. */
+private val SkyOverlap = 120.dp
+
 @Composable
 internal fun HomeScreen(
     uiState: HomeUiState,
@@ -95,17 +109,29 @@ internal fun HomeScreen(
     listState: androidx.compose.foundation.lazy.LazyListState = rememberLazyListState(),
 ) {
     val top = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
+    val density = LocalDensity.current
+    val topPx = with(density) { top.toPx() }
+    val overlapPx = with(density) { SkyOverlap.toPx() }
+    // The sky ends partway down the search card, wherever that has scrolled to.
+    val skyBottom = {
+        val layout = listState.layoutInfo
+        layout.visibleItemsInfo.firstOrNull { it.key == "search" }?.let { it.offset + layout.beforeContentPadding + overlapPx } ?: 0f
+    }
+    val skyBehindClock by remember(topPx, overlapPx) { derivedStateOf { skyBottom() > topPx } }
+    DarkStatusBar(skyBehindClock)
+    Box(modifier.fillMaxSize().background(SkypassTheme.colors.bg)) {
+    HomeSky(uiState.dayPart, statusBar = top, bottom = skyBottom, modifier = Modifier.fillMaxSize())
     LazyColumn(
         state = listState,
-        modifier = modifier.fillMaxSize().background(SkypassTheme.colors.bg),
-        contentPadding = PaddingValues(top = top + 8.dp, bottom = 28.dp),
+        modifier = Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(top = top + 8.dp, bottom = LocalBottomBarInset.current + 20.dp),
     ) {
-        item(key = "greeting") { Greeting(uiState, Modifier.padding(horizontal = 20.dp).reveal(0)) }
+        item(key = "greeting") { Greeting(uiState, onSeeAllTrips, Modifier.padding(horizontal = 20.dp).reveal(0)) }
         item(key = "title") {
             Text(
                 stringResource(R.string.home_title),
                 style = SkypassTheme.typography.headline,
-                color = SkypassTheme.colors.ink,
+                color = Color.White,
                 modifier = Modifier
                     .padding(start = 20.dp, end = 20.dp, top = 22.dp, bottom = 18.dp)
                     .reveal(1)
@@ -168,6 +194,14 @@ internal fun HomeScreen(
             }
         }
     }
+    // Keeps the clock readable once the greeting scrolls under it.
+    Box(
+        Modifier
+            .fillMaxWidth()
+            .height(top)
+            .background(if (skyBehindClock) skyColors(uiState.dayPart).top else SkypassTheme.colors.bg),
+    )
+    }
 
     uiState.airportPicker?.let { field ->
         AirportPickerSheet(
@@ -194,8 +228,7 @@ internal fun HomeScreen(
 private enum class TripSlot { Trip, Empty, Loading }
 
 @Composable
-private fun Greeting(uiState: HomeUiState, modifier: Modifier = Modifier) {
-    val colors = SkypassTheme.colors
+private fun Greeting(uiState: HomeUiState, onTripUpdates: () -> Unit, modifier: Modifier = Modifier) {
     Row(modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         Avatar(uiState.initials.ifEmpty { "·" }, size = 46.dp, ring = true)
         Spacer(Modifier.padding(start = 12.dp))
@@ -209,19 +242,22 @@ private fun Greeting(uiState: HomeUiState, modifier: Modifier = Modifier) {
                     },
                 ),
                 style = SkypassTheme.typography.caption,
-                color = colors.text2,
+                color = Color.White.copy(alpha = 0.78f),
             )
             Text(
                 uiState.travellerName ?: if (uiState.isGuest) stringResource(R.string.home_guest) else "",
                 style = SkypassTheme.typography.label,
-                color = colors.ink,
+                color = Color.White,
                 maxLines = 1,
             )
         }
         IconCircleButton(
             SkypassIcons.Bell,
             contentDescription = stringResource(R.string.home_notifications),
-            onClick = {},
+            // Its dot means the upcoming flight is delayed or moved gate: My trips has the details.
+            onClick = onTripUpdates,
+            container = Color.White.copy(alpha = 0.16f),
+            tint = Color.White,
             badge = uiState.trip?.status?.let { it != FlightStatus.OnTime } == true,
         )
     }
@@ -248,7 +284,7 @@ private fun previewState(withTrip: Boolean) = HomeUiState(
     },
     homeCity = "New York",
     popular = listOf(
-        Destination("1", "Lisbon", "Portugal", "LIS", "Cities", 412, 0xFFCDEBE6),
+        Destination("1", "Lisbon", "Portugal", "LIS", "Cities", 412, 0xFFDDE6FF),
         Destination("2", "Reykjavík", "Iceland", "KEF", "Cities", 389, 0xFFDEDCF6),
         Destination("3", "Mexico City", "Mexico", "MEX", "Cities", 298, 0xFFF9DCD2),
     ),

@@ -29,6 +29,8 @@ data class PaymentMethodsUiState(
     val cardForm: CardForm? = null,
     /** The card waiting for "Remove?" to be confirmed. */
     val confirmingDelete: String? = null,
+    /** The last removal or default change was refused or offline, and was put back. */
+    val changeFailed: Boolean = false,
     val today: LocalDate = LocalDate.now(),
 )
 
@@ -69,7 +71,7 @@ class PaymentMethodsViewModel @Inject constructor(
             PaymentMethodsEvent.SaveCard -> save()
             PaymentMethodsEvent.DismissAddCard -> _uiState.update { if (it.cardForm?.saving == true) it else it.copy(cardForm = null) }
             is PaymentMethodsEvent.MakeDefault -> makeDefault(event.card)
-            is PaymentMethodsEvent.AskDelete -> _uiState.update { it.copy(confirmingDelete = event.cardId) }
+            is PaymentMethodsEvent.AskDelete -> _uiState.update { it.copy(confirmingDelete = event.cardId, changeFailed = false) }
             PaymentMethodsEvent.CancelDelete -> _uiState.update { it.copy(confirmingDelete = null) }
             PaymentMethodsEvent.ConfirmDelete -> delete()
             PaymentMethodsEvent.Retry -> load()
@@ -81,7 +83,8 @@ class PaymentMethodsViewModel @Inject constructor(
         viewModelScope.launch {
             when (val result = getCards(_uiState.value.today)) {
                 is Outcome.Success -> _uiState.update { it.copy(loading = false, error = null, cards = result.value) }
-                is Outcome.Failure -> _uiState.update { it.copy(loading = false, error = result.error) }
+                // A quiet refresh that fails keeps what's on screen.
+                is Outcome.Failure -> _uiState.update { if (quiet) it else it.copy(loading = false, error = result.error) }
             }
         }
     }
@@ -96,9 +99,13 @@ class PaymentMethodsViewModel @Inject constructor(
         }
         _uiState.update { it.copy(cardForm = form.copy(saving = true, failed = false)) }
         viewModelScope.launch {
-            when (addCard(form.draft)) {
+            when (val result = addCard(form.draft)) {
                 is Outcome.Success -> {
-                    _uiState.update { it.copy(cardForm = null) }
+                    val added = result.value
+                    _uiState.update { s ->
+                        val others = s.cards.filterNot { it.id == added.id }.map { if (added.isDefault) it.copy(isDefault = false) else it }
+                        s.copy(cardForm = null, error = null, cards = (others + added).sortedByDescending { it.isDefault })
+                    }
                     load(quiet = true)
                 }
                 is Outcome.Failure -> _uiState.update { it.copy(cardForm = it.cardForm?.copy(saving = false, failed = true)) }
@@ -108,19 +115,31 @@ class PaymentMethodsViewModel @Inject constructor(
 
     private fun makeDefault(card: SavedCard) {
         if (card.isDefault || card.isExpired(_uiState.value.today)) return
-        val before = _uiState.value.cards
-        _uiState.update { s -> s.copy(cards = s.cards.map { it.copy(isDefault = it.id == card.id) }.sortedByDescending { it.isDefault }) }
+        val before = _uiState.value.cards.firstOrNull { it.isDefault }?.id
+        _uiState.update { s -> s.copy(changeFailed = false, cards = s.cards.map { it.copy(isDefault = it.id == card.id) }.sortedByDescending { it.isDefault }) }
         viewModelScope.launch {
-            if (setDefault(card.id) is Outcome.Failure) _uiState.update { it.copy(cards = before) }
+            if (setDefault(card.id) is Outcome.Failure) {
+                _uiState.update { s ->
+                    s.copy(changeFailed = true, cards = s.cards.map { it.copy(isDefault = it.id == before) }.sortedByDescending { it.isDefault })
+                }
+            }
         }
     }
 
     private fun delete() {
         val id = _uiState.value.confirmingDelete ?: return
-        val before = _uiState.value.cards
+        val index = _uiState.value.cards.indexOfFirst { it.id == id }
+        val card = _uiState.value.cards.getOrNull(index) ?: return
         _uiState.update { s -> s.copy(confirmingDelete = null, cards = s.cards.filterNot { it.id == id }) }
         viewModelScope.launch {
-            if (deleteCard(id) is Outcome.Failure) _uiState.update { it.copy(cards = before) }
+            when (deleteCard(id)) {
+                is Outcome.Failure -> _uiState.update { s ->
+                    val list = s.cards.toMutableList().apply { add(index.coerceAtMost(size), card) }
+                    s.copy(cards = list, changeFailed = true)
+                }
+                // Removing the default card may have made another one the default.
+                is Outcome.Success -> if (card.isDefault) load(quiet = true)
+            }
         }
     }
 }

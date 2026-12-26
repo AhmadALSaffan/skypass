@@ -120,7 +120,7 @@ fun DashedRoute(
 }
 
 /**
- * Decorative barcode (board pattern: bars of 2/1/3 px with gaps). [scan] 0→1 sweeps a teal
+ * Decorative barcode (board pattern: bars of 2/1/3 px with gaps). [scan] 0→1 sweeps a cobalt
  * line across, used when a pass "checks in".
  */
 @Composable

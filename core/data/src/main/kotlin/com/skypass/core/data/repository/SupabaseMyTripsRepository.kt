@@ -12,7 +12,6 @@ import com.skypass.core.model.FlightBooking
 import com.skypass.core.model.Outcome
 import com.skypass.core.model.StayBooking
 import io.github.jan.supabase.SupabaseClient
-import io.github.jan.supabase.auth.auth
 import io.github.jan.supabase.exceptions.HttpRequestException
 import io.github.jan.supabase.exceptions.RestException
 import io.github.jan.supabase.postgrest.from
@@ -27,6 +26,7 @@ import kotlinx.serialization.json.doubleOrNull
 import kotlinx.serialization.json.intOrNull
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.put
+import java.io.IOException
 import javax.inject.Inject
 import kotlin.math.roundToInt
 
@@ -69,12 +69,14 @@ internal class SupabaseMyTripsRepository @Inject constructor(
     }
 
     override suspend fun cancel(reference: String): Outcome<Unit, CancelError> = try {
-        supabase.auth.awaitInitialization()
+        supabase.awaitFreshSession()
         supabase.postgrest.rpc("cancel_reservation", buildJsonObject { put("p_reference", reference) })
         Outcome.Success(Unit)
     } catch (e: CancellationException) {
         throw e
     } catch (e: HttpRequestException) {
+        Outcome.Failure(CancelError.Network)
+    } catch (e: IOException) {
         Outcome.Failure(CancelError.Network)
     } catch (e: RestException) {
         Log.w("Skypass", "Cancel refused: ${e.error}", e)

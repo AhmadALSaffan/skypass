@@ -38,7 +38,7 @@ class ResolveRentalUseCase @Inject constructor(
         val code: String
         val day: LocalDate
         if (trip != null) {
-            val lands = trip.departure.plusMinutes(trip.durationMinutes.toLong()).toLocalDate()
+            val lands = trip.arrivalDate
             code = trip.destinationCode
             day = if (lands.isBefore(today)) today else lands
         } else {

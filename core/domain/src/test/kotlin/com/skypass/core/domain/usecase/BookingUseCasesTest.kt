@@ -117,4 +117,19 @@ class BookingUseCasesTest {
         repo.createError = BookingError.SeatTaken
         assertEquals(Outcome.Failure(BookingError.SeatTaken), pay(order, "attempt-2"))
     }
+
+    @Test
+    fun `nothing is paid when a seat on the way back is gone`() = runTest {
+        val repo = FakeBookingRepository().apply { soldOutInstance = "aa" }
+        val order = TripOrder(
+            legs = listOf(LegOrder("nz5", listOf("33C")), LegOrder("aa", listOf("33C"))),
+            cabin = Cabin.Economy,
+            passengerIds = listOf("p-1"),
+            bags = 1,
+            promoCode = null,
+            method = PaymentMethodType.GooglePay,
+        )
+        assertEquals(Outcome.Failure(BookingError.SeatTaken), PayForTripUseCase(repo)(order, "attempt-1"))
+        assertTrue(repo.paid.isEmpty())
+    }
 }

@@ -45,22 +45,22 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import com.skypass.core.designsystem.R
-import com.skypass.core.designsystem.theme.JakartaSans
+import com.skypass.core.designsystem.theme.ArchivoWide
 import com.skypass.core.designsystem.theme.Shapes
 import com.skypass.core.designsystem.theme.SkypassTheme
 
-/** "Skypass" wordmark: Plus Jakarta Sans ExtraBold, tightly tracked, teal on light. */
+/** "Skypass" wordmark: Archivo Expanded ExtraBold, tightly tracked. */
 @Composable
 fun Wordmark(
     modifier: Modifier = Modifier,
     size: Int = 16,
-    color: Color = SkypassTheme.colors.brand,
+    color: Color = SkypassTheme.colors.ink,
 ) {
     Text(
         text = "Skypass",
         modifier = modifier.semantics { contentDescription = "Skypass" },
         style = TextStyle(
-            fontFamily = JakartaSans,
+            fontFamily = ArchivoWide,
             fontWeight = FontWeight.ExtraBold,
             fontSize = size.sp,
             letterSpacing = (if (size >= 40) -0.045f else -0.02f).em,
@@ -70,7 +70,7 @@ fun Wordmark(
 }
 
 /**
- * Pager dots from the board: active is a 26×8 navy pill, the rest 8×8 dots, each in a 44dp hit
+ * Pager dots from the board: active is a 26×8 ink pill, the rest 8×8 dots, each in a 44dp hit
  * area. Width and colour animate over 300 ms.
  */
 @Composable
@@ -241,7 +241,7 @@ fun SectionHeader(
     }
 }
 
-/** Uppercase DM Mono field label (FROM, DEPART, GATE…). */
+/** Uppercase Archivo Narrow field label (FROM, DEPART, GATE…). */
 @Composable
 fun Eyebrow(text: String, modifier: Modifier = Modifier, color: Color = SkypassTheme.colors.text2, small: Boolean = false) {
     Text(

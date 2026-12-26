@@ -1,6 +1,9 @@
 package com.skypass.feature.confirmation
 
-import android.app.Activity
+import com.skypass.core.designsystem.theme.tiltCard
+import kotlin.math.cos
+import androidx.compose.ui.draw.drawBehind
+import androidx.activity.compose.LocalActivity
 import android.content.Intent
 import android.view.WindowManager
 import androidx.compose.animation.AnimatedContent
@@ -158,10 +161,11 @@ private enum class Stage { Warming, Printing, Done, Failed }
 // ---------------------------------------------------------------------------------------------
 
 private const val FEED_STEPS = 16
+private const val CONFETTI = 14
 
 /**
  * A boarding-pass printer. Each traveller's pass feeds out of the slot in short motor steps (with a
- * haptic tick per step and the print head glowing teal), then tears off with a little jolt. The
+ * haptic tick per step and the print head glowing cobalt), then tears off with a little jolt. The
  * next pass follows; after the last one the screen settles into the confirmation.
  * With system animations off, everything completes instantly.
  */
@@ -219,7 +223,7 @@ private fun PrintingStage(passes: List<BoardingPass>, onDone: () -> Unit) {
                     .width(cardWidth + 28.dp)
                     .height(70.dp)
                     .softShadow(SoftShadow.Card, RoundedCornerShape(22.dp))
-                    .background(Color(0xFF1C2550), RoundedCornerShape(22.dp)),
+                    .background(Color(0xFF101114), RoundedCornerShape(22.dp)),
             ) {
                 Row(Modifier.align(Alignment.TopStart).padding(start = 18.dp, top = 14.dp), verticalAlignment = Alignment.CenterVertically) {
                     Text("Skypass", style = SkypassTheme.typography.labelSm, color = Color.White.copy(alpha = 0.85f))
@@ -230,7 +234,7 @@ private fun PrintingStage(passes: List<BoardingPass>, onDone: () -> Unit) {
                         .padding(end = 18.dp, top = 18.dp)
                         .size(8.dp)
                         .graphicsLayer { alpha = if (printing) blink else 0.35f }
-                        .background(Color(0xFF5FC2B6), CircleShape),
+                        .background(Color(0xFFFFC800), CircleShape),
                 )
                 // The slot
                 Box(
@@ -239,7 +243,7 @@ private fun PrintingStage(passes: List<BoardingPass>, onDone: () -> Unit) {
                         .padding(bottom = 12.dp)
                         .width(cardWidth + 6.dp)
                         .height(8.dp)
-                        .background(Color(0xFF0B0E1E), RoundedCornerShape(4.dp)),
+                        .background(Color(0xFF000000), RoundedCornerShape(4.dp)),
                 )
             }
 
@@ -331,20 +335,23 @@ private fun DoneStage(uiState: ConfirmationUiState, onHome: () -> Unit) {
 
             HorizontalPager(
                 state = pager,
-                contentPadding = PaddingValues(horizontal = 24.dp),
+                // Room below for the pass's shadow, which the pager would otherwise cut off.
+                contentPadding = PaddingValues(start = 24.dp, end = 24.dp, bottom = 40.dp),
                 pageSpacing = 12.dp,
+                // A single pass has nowhere to page to, so a sideways drag tilts it instead.
+                userScrollEnabled = uiState.passes.size > 1,
             ) { page ->
                 BoardingPassCard(
                     uiState.passes[page],
                     notchColor = colors.bg,
-                    modifier = Modifier.softShadow(SoftShadow.Dialog, RoundedCornerShape(26.dp)),
+                    modifier = Modifier
+                        .tiltCard(corner = 26.dp, holographic = true)
+                        .softShadow(SoftShadow.Float, RoundedCornerShape(26.dp)),
                 )
             }
             if (uiState.passes.size > 1) {
                 PageDots(uiState.passes.size, pager.currentPage, onDotClick = { scope.launch { pager.animateScrollToPage(it) } })
             }
-            Spacer(Modifier.height(18.dp))
-
             Row(
                 Modifier.fillMaxWidth().padding(horizontal = 24.dp),
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
@@ -379,20 +386,41 @@ private fun DoneStage(uiState: ConfirmationUiState, onHome: () -> Unit) {
     }
 }
 
-/** Mint disc with a teal circle; the check draws itself in, then the badge pops. */
+/** Mint disc with a cobalt circle; the check draws itself in, then the badge pops. */
 @Composable
 private fun SuccessBadge() {
     val colors = SkypassTheme.colors
     val inspection = LocalInspectionMode.current
     val draw = remember { Animatable(if (inspection) 1f else 0f) }
     val pop = remember { Animatable(if (inspection) 1f else 0.6f) }
+    val burst = remember { Animatable(if (inspection) 1f else 0f) }
+    val confetti = listOf(colors.brand, colors.alert, colors.mintBorder, colors.star)
     LaunchedEffect(Unit) {
+        launch {
+            delay(180)
+            burst.animateTo(1f, tween(900, easing = Motion.EmphasizedDecelerate))
+        }
         launch { pop.animateTo(1f, spring(dampingRatio = 0.45f, stiffness = Spring.StiffnessLow)) }
         delay(150)
         draw.animateTo(1f, tween(420, easing = Motion.EmphasizedDecelerate))
     }
     Box(
-        Modifier.size(76.dp).graphicsLayer { scaleX = pop.value; scaleY = pop.value }.background(colors.mint, CircleShape),
+        Modifier
+            .size(76.dp)
+            .drawBehind {
+                // One small burst of paper as the check lands.
+                val b = burst.value
+                if (b > 0f && b < 1f) {
+                    repeat(CONFETTI) { i ->
+                        val angle = 2 * PI.toFloat() * i / CONFETTI + 0.2f
+                        val reach = (38 + (if (i % 2 == 0) 40 else 26) * b).dp.toPx()
+                        val at = center + Offset(cos(angle), sin(angle)) * reach
+                        drawCircle(confetti[i % confetti.size], radius = (if (i % 3 == 0) 6 else 4).dp.toPx() * (1f - b * 0.4f), center = at, alpha = 1f - b * b)
+                    }
+                }
+            }
+            .graphicsLayer { scaleX = pop.value; scaleY = pop.value }
+            .background(colors.mint, CircleShape),
         contentAlignment = Alignment.Center,
     ) {
         Box(Modifier.size(52.dp).background(colors.brand, CircleShape), contentAlignment = Alignment.Center) {
@@ -415,7 +443,7 @@ private fun SuccessBadge() {
 /** Boarding passes are scanned at the gate: full screen brightness while they're shown. */
 @Composable
 private fun FullBrightness() {
-    val activity = LocalContext.current as? Activity ?: return
+    val activity = LocalActivity.current ?: return
     DisposableEffect(activity) {
         val window = activity.window
         val before = window.attributes.screenBrightness

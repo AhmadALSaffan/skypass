@@ -6,4 +6,5 @@ plugins {
 dependencies {
     api(projects.core.designsystem)
     api(projects.core.domain)
+    implementation(libs.androidx.activity.compose)
 }

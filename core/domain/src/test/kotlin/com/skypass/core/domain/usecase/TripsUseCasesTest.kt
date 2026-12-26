@@ -9,16 +9,16 @@ import com.skypass.core.testing.FakePassengerRepository
 import com.skypass.core.testing.FakeProfileRepository
 import com.skypass.core.testing.TestPassengers
 import com.skypass.core.testing.TestTrips
-import kotlinx.coroutines.test.runTest
-import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertFalse
-import org.junit.jupiter.api.Assertions.assertTrue
-import org.junit.jupiter.api.Test
 import java.time.Clock
 import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.ZoneId
+import kotlinx.coroutines.test.runTest
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.Test
 
 class TripsUseCasesTest {
 
@@ -72,5 +72,12 @@ class TripsUseCasesTest {
         assertTrue(TestTrips.CAR.canCancel(LocalDateTime.of(2026, 11, 18, 13, 59)))
         assertFalse(TestTrips.CAR.canCancel(LocalDateTime.of(2026, 11, 18, 14, 0)))
         assertFalse(TestTrips.CAR.copy(status = ReservationStatus.Cancelled).canCancel(LocalDateTime.of(2026, 11, 15, 10, 0)))
+    }
+
+    @Test
+    fun `a trip kept on the phone is dropped a day after it left`() {
+        val trip = TestTrips.FLIGHT.trip // 19 Nov, 21:30
+        assertEquals(false, trip.hasSurelyLeft(LocalDateTime.of(2026, 11, 20, 12, 0)))
+        assertEquals(true, trip.hasSurelyLeft(LocalDateTime.of(2026, 12, 26, 5, 57)))
     }
 }

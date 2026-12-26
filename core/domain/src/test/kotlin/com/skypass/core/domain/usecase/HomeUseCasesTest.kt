@@ -64,4 +64,11 @@ class HomeUseCasesTest {
         // Mountain View, CA (the emulator's default location) → LAX among these.
         assertEquals("LAX", FindNearestAirportUseCase.nearest(com.skypass.core.model.GeoPoint(37.42, -122.08), TestAirports.all)?.code)
     }
+
+    @Test
+    fun `dates are on sale 330 days ahead, up to the last departure in the timetable`() {
+        assertEquals(LocalDate.of(2027, 10, 11), CreateDefaultSearchUseCase.lastBookableDate(LocalDate.of(2026, 11, 15)))
+        assertEquals(LocalDate.of(2027, 11, 15), CreateDefaultSearchUseCase.lastBookableDate(LocalDate.of(2027, 6, 1)))
+        assertEquals(LocalDate.of(2028, 1, 1), CreateDefaultSearchUseCase.lastBookableDate(LocalDate.of(2028, 1, 1)))
+    }
 }

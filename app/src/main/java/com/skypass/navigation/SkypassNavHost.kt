@@ -1,5 +1,18 @@
 package com.skypass.navigation
 
+import com.skypass.core.designsystem.theme.LocalBottomBarInset
+import com.skypass.core.designsystem.component.BottomBarHeight
+import com.skypass.core.designsystem.component.panel
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.scaleOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.Spring
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.SharedTransitionLayout
@@ -27,6 +40,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
 import androidx.navigation.NavDestination
 import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.NavDestination.Companion.hierarchy
@@ -100,19 +114,26 @@ fun SkypassNavHost(startScreen: StartScreen) {
     }
     val backStack by navController.currentBackStackEntryAsState()
     val currentTab = backStack?.destination.tab()
+    var lastTab by rememberSaveable { mutableStateOf(Tab.Home) }
+    if (currentTab != null && currentTab != lastTab) lastTab = currentTab
     val navBarInset = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
 
     Box(Modifier.fillMaxSize()) {
         // One shared layout for the whole graph: a ticket can morph into the next screen.
         SharedTransitionLayout {
-            CompositionLocalProvider(LocalSharedTransitionScope provides this) {
+            CompositionLocalProvider(
+                LocalSharedTransitionScope provides this,
+                LocalBottomBarInset provides BottomBarHeight + BottomBarGap + navBarInset,
+            ) {
             NavHost(
                 navController = navController,
                 startDestination = start,
-                modifier = Modifier.fillMaxSize().padding(bottom = if (currentTab != null) BottomBarHeight + navBarInset else 0.dp),
+                modifier = Modifier.fillMaxSize(),
                 enterTransition = {
-                    if (initialState.destination.tab() != null && targetState.destination.tab() != null) {
-                        fadeIn(tween(Motion.SCREEN))
+                    val step = tabStep(initialState.destination, targetState.destination)
+                    if (step != 0) {
+                        // Tabs sit side by side: the next one arrives from its own side.
+                        slideInHorizontally(tween(Motion.SCREEN, easing = Motion.EmphasizedDecelerate)) { step * it / 10 } + fadeIn(tween(Motion.TAB))
                     } else {
                         slideIntoContainer(SlideDirection.Start, tween(Motion.SCREEN, easing = Motion.EmphasizedDecelerate)) { it / 6 } +
                             fadeIn(tween(Motion.SCREEN, easing = Motion.EmphasizedDecelerate))
@@ -122,85 +143,103 @@ fun SkypassNavHost(startScreen: StartScreen) {
                     if (targetState.destination.hasRoute(ResultsDestination::class)) {
                         // Home slides away as the search plane pulls the results in.
                         slideOutHorizontally(tween(520, easing = Motion.EmphasizedAccelerate)) { -it / 5 } + fadeOut(tween(360))
+                    } else if (tabStep(initialState.destination, targetState.destination) != 0) {
+                        fadeOut(tween(Motion.TAB_EXIT))
                     } else {
-                        fadeOut(tween(Motion.EXIT))
+                        // The screen underneath steps back a little, and comes forward again on Back.
+                        scaleOut(tween(Motion.SCREEN, easing = Motion.EmphasizedDecelerate), targetScale = 0.96f) + fadeOut(tween(Motion.EXIT))
                     }
                 },
-                popEnterTransition = { fadeIn(tween(Motion.SCREEN)) },
+                popEnterTransition = {
+                    val step = tabStep(initialState.destination, targetState.destination)
+                    if (step != 0) {
+                        slideInHorizontally(tween(Motion.SCREEN, easing = Motion.EmphasizedDecelerate)) { step * it / 10 } + fadeIn(tween(Motion.TAB))
+                    } else {
+                        scaleIn(tween(Motion.SCREEN, easing = Motion.EmphasizedDecelerate), initialScale = 0.96f) + fadeIn(tween(Motion.TAB))
+                    }
+                },
                 popExitTransition = {
-                    slideOutOfContainer(SlideDirection.End, tween(Motion.SCREEN, easing = Motion.EmphasizedAccelerate)) { it / 6 } +
-                        fadeOut(tween(Motion.EXIT))
+                    if (tabStep(initialState.destination, targetState.destination) != 0) {
+                        fadeOut(tween(Motion.TAB_EXIT))
+                    } else {
+                        slideOutOfContainer(SlideDirection.End, tween(Motion.SCREEN, easing = Motion.EmphasizedDecelerate)) { it / 5 } +
+                            fadeOut(tween(Motion.EXIT))
+                    }
                 },
             ) {
                 onboardingScreen(onFinished = { navController.replaceAll(SignInDestination) })
                 signInScreen(onSignedIn = { navController.replaceAll(HomeDestination) })
 
                 homeScreen(
-                    onSearch = { navController.navigate(it.toResultsDestination()) },
-                    onSeeAllTrips = { navController.navigate(TripsDestination()) },
+                    onSearch = { navController.ifSettled { navigate(it.toResultsDestination()) } },
+                    onSeeAllTrips = { navController.ifSettled { navigate(TripsDestination()) } },
                     onSeeAllDestinations = { navController.switchTab(Tab.Explore) },
                 )
                 exploreScreen(
                     onOpenFlights = { navController.switchTab(Tab.Home) },
-                    onOpenHotels = { navController.navigate(HotelsDestination()) },
-                    onOpenCars = { navController.navigate(CarsDestination) },
+                    onOpenHotels = { navController.ifSettled { navigate(HotelsDestination()) } },
+                    onOpenCars = { navController.ifSettled { navigate(CarsDestination) } },
                 )
                 // After booking, My trips replaces the booking screen, so Back goes where the traveller came from.
                 hotelsScreen(
-                    onBack = { navController.popBackStack() },
+                    onBack = { navController.ifSettled { popBackStack() } },
                     onOpenMyTrips = {
-                        navController.navigate(TripsDestination("Stays")) { popUpTo<HotelsDestination> { inclusive = true } }
+                        navController.ifSettled { navigate(TripsDestination("Stays")) { popUpTo<HotelsDestination> { inclusive = true } } }
                     },
                 )
                 carsScreen(
-                    onBack = { navController.popBackStack() },
+                    onBack = { navController.ifSettled { popBackStack() } },
                     onOpenMyTrips = {
-                        navController.navigate(TripsDestination("Cars")) { popUpTo<CarsDestination> { inclusive = true } }
+                        navController.ifSettled { navigate(TripsDestination("Cars")) { popUpTo<CarsDestination> { inclusive = true } } }
                     },
                 )
                 tripsScreen(
-                    onBack = { navController.popBackStack() },
-                    onBoardingPass = { navController.navigate(ConfirmationDestination(it)) },
+                    onBack = { navController.ifSettled { popBackStack() } },
+                    onBoardingPass = { navController.ifSettled { navigate(ConfirmationDestination(it)) } },
                     onFindFlights = { navController.switchTab(Tab.Home) },
-                    onFindStays = { navController.navigate(HotelsDestination()) },
-                    onFindCars = { navController.navigate(CarsDestination) },
+                    onFindStays = { navController.ifSettled { navigate(HotelsDestination()) } },
+                    onFindCars = { navController.ifSettled { navigate(CarsDestination) } },
                 )
                 savedScreen(
                     onBookFlight = { instanceId ->
-                        navController.navigate(BookingDestination(instanceId, null, 1, Cabin.Economy.apiValue))
+                        navController.ifSettled { navigate(BookingDestination(instanceId, null, 1, Cabin.Economy.apiValue)) }
                     },
-                    onOpenHotels = { city -> navController.navigate(HotelsDestination(city)) },
+                    onOpenHotels = { city -> navController.ifSettled { navigate(HotelsDestination(city)) } },
                     onSearchFlights = { navController.switchTab(Tab.Home) },
                     onOpenExplore = { navController.switchTab(Tab.Explore) },
                 )
                 profileScreen(
-                    onSettings = { navController.navigate(SettingsDestination) },
-                    onPassengers = { navController.navigate(PassengersDestination) },
-                    onPaymentMethods = { navController.navigate(PaymentMethodsDestination) },
+                    onSettings = { navController.ifSettled { navigate(SettingsDestination) } },
+                    onPassengers = { navController.ifSettled { navigate(PassengersDestination) } },
+                    onPaymentMethods = { navController.ifSettled { navigate(PaymentMethodsDestination) } },
                     onSaved = { navController.switchTab(Tab.Saved) },
-                    onTrips = { navController.navigate(TripsDestination()) },
+                    onTrips = { navController.ifSettled { navigate(TripsDestination()) } },
                 )
-                passengersScreen(onBack = { navController.popBackStack() })
-                paymentMethodsScreen(onBack = { navController.popBackStack() })
+                passengersScreen(onBack = { navController.ifSettled { popBackStack() } })
+                paymentMethodsScreen(onBack = { navController.ifSettled { popBackStack() } })
                 settingsScreen(
-                    onBack = { navController.popBackStack() },
-                    onSignedOut = { navController.replaceAll(SignInDestination) },
+                    onBack = { navController.ifSettled { popBackStack() } },
+                    onSignedOut = {
+                        // The tabs keep their screens for a return; the next account must not find them.
+                        Tab.entries.forEach { navController.clearBackStack(it.route) }
+                        navController.replaceAll(SignInDestination)
+                    },
                 )
                 resultsScreen(
-                    onBack = { navController.popBackStack() },
-                    onPickReturn = { navController.navigate(it) },
+                    onBack = { navController.ifSettled { popBackStack() } },
+                    onPickReturn = { navController.ifSettled { navigate(it) } },
                     onFlightSelected = { selection ->
-                        navController.navigate(
-                            BookingDestination(selection.outboundInstanceId, selection.returnInstanceId, selection.adults, selection.cabin.apiValue),
-                        )
+                        navController.ifSettled {
+                            navigate(BookingDestination(selection.outboundInstanceId, selection.returnInstanceId, selection.adults, selection.cabin.apiValue))
+                        }
                     },
                 )
                 bookingScreen(
-                    onBack = { navController.popBackStack() },
-                    onContinue = { r -> navController.navigate(PaymentDestination.from(r.legs, r.passengerIds, r.cabin, r.bags)) },
+                    onBack = { navController.ifSettled { popBackStack() } },
+                    onContinue = { r -> navController.ifSettled { navigate(PaymentDestination.from(r.legs, r.passengerIds, r.cabin, r.bags)) } },
                 )
                 paymentScreen(
-                    onBack = { navController.popBackStack() },
+                    onBack = { navController.ifSettled { popBackStack() } },
                     onPaid = { ids ->
                         // Paid: the booking flow is done, so Back from the boarding pass goes home.
                         navController.navigate(ConfirmationDestination(ids.joinToString(","))) {
@@ -214,33 +253,56 @@ fun SkypassNavHost(startScreen: StartScreen) {
 
             }
         }
-        // Tab screens scroll edge to edge; keep the clock readable over them.
-        if (currentTab != null) {
+        // Tab screens scroll edge to edge; keep the clock readable over them. Home has its own sky there.
+        if (currentTab != null && currentTab != Tab.Home) {
+            // Explore opens with a dark board, so the clock sits on the same colour.
+            val clock by animateColorAsState(
+                if (currentTab == Tab.Explore) SkypassTheme.colors.panel else SkypassTheme.colors.bg,
+                tween(Motion.TAB),
+                label = "clock",
+            )
             Box(
                 Modifier
                     .fillMaxWidth()
                     .windowInsetsTopHeight(WindowInsets.statusBars)
-                    .background(SkypassTheme.colors.bg),
+                    .background(clock),
             )
         }
 
         AnimatedVisibility(
             visible = currentTab != null,
-            enter = slideInVertically { it } + fadeIn(),
-            exit = slideOutVertically { it } + fadeOut(),
+            enter = slideInVertically(spring(dampingRatio = 0.8f, stiffness = Spring.StiffnessMediumLow)) { it } + fadeIn(),
+            exit = slideOutVertically(tween(Motion.EXIT)) { it } + fadeOut(tween(Motion.EXIT)),
             modifier = Modifier.align(Alignment.BottomCenter),
         ) {
-            SkypassBottomBar(
-                items = Tab.entries.map { it.item },
-                selectedIndex = (currentTab ?: Tab.Home).ordinal,
-                onSelect = { navController.switchTab(Tab.entries[it]) },
-            )
+            // The page fades out under the bar, so nothing reads through the gap below it.
+            val bg = SkypassTheme.colors.bg
+            Box(
+                Modifier
+                    .fillMaxWidth()
+                    .background(Brush.verticalGradient(0f to bg.copy(alpha = 0f), 0.55f to bg.copy(alpha = 0.9f), 1f to bg))
+                    .padding(start = 20.dp, end = 20.dp, top = 24.dp, bottom = navBarInset + BottomBarGap),
+            ) {
+                SkypassBottomBar(
+                    items = Tab.entries.map { it.item },
+                    // While the bar leaves, its marker stays on the tab it left from.
+                    selectedIndex = lastTab.ordinal,
+                    onSelect = { navController.switchTab(Tab.entries[it]) },
+                )
+            }
         }
     }
 }
 
-/** Bar height above the system navigation bar (its insets are padded inside the bar). */
-private val BottomBarHeight = 62.dp
+/** Space between the floating tab bar and the system navigation bar. */
+private val BottomBarGap = 8.dp
+
+/** Which way a tab switch goes: 1 to a later tab, -1 to an earlier one, 0 when it isn't one. */
+private fun tabStep(from: NavDestination, to: NavDestination): Int {
+    val a = from.tab() ?: return 0
+    val b = to.tab() ?: return 0
+    return b.ordinal.compareTo(a.ordinal)
+}
 
 /**
  * Standard tab switching: one copy of each tab, state saved and restored. Pops to Home, the tabs'
@@ -253,6 +315,14 @@ private fun NavHostController.switchTab(tab: Tab) {
         launchSingleTop = true
         restoreState = true
     }
+}
+
+/**
+ * Runs a tap's navigation only while the screen it came from is fully shown. A second tap during
+ * the transition would otherwise pop one screen too many, or open the next one twice.
+ */
+private inline fun NavHostController.ifSettled(go: NavHostController.() -> Unit) {
+    if (currentBackStackEntry?.lifecycle?.currentState == Lifecycle.State.RESUMED) go()
 }
 
 /** Navigate to [route] and clear the back stack, so Back doesn't return to sign-in or onboarding. */

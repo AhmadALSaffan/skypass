@@ -1,5 +1,6 @@
 package com.skypass.feature.results
 
+import com.skypass.core.designsystem.theme.shimmer
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.Spring
@@ -275,28 +276,28 @@ private fun SelectButton(label: String, total: String, onClick: () -> Unit) {
             .pressScale(interaction)
             .height(52.dp)
             .clip(Shapes.sm)
-            .background(colors.ink)
+            .background(colors.accent)
             .clickable(interaction, null, role = Role.Button, onClick = onClick)
             .padding(horizontal = 18.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween,
     ) {
-        Text(label, style = SkypassTheme.typography.label, color = colors.onInk)
+        Text(label, style = SkypassTheme.typography.label, color = colors.onAccent)
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(total, style = SkypassTheme.typography.label.copy(fontWeight = FontWeight.ExtraBold), color = colors.onInk)
-            Icon(SkypassIcons.ArrowRight, contentDescription = null, tint = colors.onInk, modifier = Modifier.size(16.dp))
+            Text(total, style = SkypassTheme.typography.label.copy(fontWeight = FontWeight.ExtraBold), color = colors.onAccent)
+            Icon(SkypassIcons.ArrowRight, contentDescription = null, tint = colors.onAccent, modifier = Modifier.size(16.dp))
         }
     }
 }
 
-/** Breathing ticket-shaped placeholder while results load. */
+/** Ticket-shaped placeholder while results load. */
 @Composable
-internal fun TicketSkeleton(alpha: Float, modifier: Modifier = Modifier) {
+internal fun TicketSkeleton(index: Int, modifier: Modifier = Modifier) {
     Box(
         modifier
             .fillMaxWidth()
             .height(232.dp)
-            .graphicsLayer { this.alpha = alpha }
+            .shimmer(index)
             .background(SkypassTheme.colors.surface, Shapes.ticket),
     )
 }

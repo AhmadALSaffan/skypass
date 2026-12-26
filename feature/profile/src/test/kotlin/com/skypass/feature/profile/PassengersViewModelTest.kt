@@ -84,4 +84,17 @@ class PassengersViewModelTest {
         vm.onEvent(PassengersEvent.ConfirmDelete)
         assertEquals(2, vm.uiState.value.passengers.size)
     }
+
+    @Test
+    fun `a refused save or delete says so`() {
+        repo.stored += TestPassengers.TINA.copy(id = "p-2", firstName = "Sam", isPrimary = false)
+        val vm = viewModel()
+        repo.failSaves = true
+        vm.onEvent(PassengersEvent.AskDelete("p-2"))
+        vm.onEvent(PassengersEvent.ConfirmDelete)
+        assertTrue(vm.uiState.value.deleteFailed)
+        vm.onEvent(PassengersEvent.Edit(TestPassengers.TINA))
+        vm.onEvent(PassengersEvent.Save)
+        assertTrue(vm.uiState.value.editor!!.failed)
+    }
 }

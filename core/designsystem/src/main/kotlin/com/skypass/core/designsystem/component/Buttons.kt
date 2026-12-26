@@ -36,7 +36,7 @@ import com.skypass.core.designsystem.theme.SkypassTheme
 import com.skypass.core.designsystem.theme.pressScale
 
 /**
- * Navy primary button (56dp, radius 18). On press it turns brand teal — the board's hover state —
+ * Signal-yellow primary button (56dp). On press it turns brand cobalt — the board's hover state —
  * and settles under the finger.
  */
 @Composable
@@ -55,13 +55,14 @@ fun PrimaryButton(
     val pressed by interaction.collectIsPressedAsState()
     val container by animateColorAsState(
         targetValue = when {
-            !enabled -> colors.borderStrong
-            pressed -> colors.brand
-            else -> colors.ink
+            !enabled -> colors.border
+            pressed -> colors.accentPressed
+            else -> colors.accent
         },
         animationSpec = tween(Durations.BASE),
         label = "primaryContainer",
     )
+    val content = if (enabled) colors.onAccent else colors.text2
     Row(
         modifier = modifier
             .pressScale(interaction)
@@ -79,13 +80,13 @@ fun PrimaryButton(
         horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        if (loading) Spinner(color = colors.onInk, track = colors.onInk.copy(alpha = 0.35f))
+        if (loading) Spinner(color = content, track = content.copy(alpha = 0.25f))
         if (leadingIcon != null && !loading) {
-            Icon(leadingIcon, contentDescription = null, tint = colors.onInk, modifier = Modifier.size(19.dp))
+            Icon(leadingIcon, contentDescription = null, tint = content, modifier = Modifier.size(19.dp))
         }
-        Text(text = text, style = SkypassTheme.typography.label, color = colors.onInk)
+        Text(text = text, style = SkypassTheme.typography.label, color = content)
         if (trailingIcon != null && !loading) {
-            Icon(trailingIcon, contentDescription = null, tint = colors.onInk, modifier = Modifier.size(18.dp))
+            Icon(trailingIcon, contentDescription = null, tint = content, modifier = Modifier.size(18.dp))
         }
     }
 }

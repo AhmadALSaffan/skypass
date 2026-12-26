@@ -7,24 +7,24 @@ import androidx.compose.ui.unit.dp
 object Shapes {
     val pill = RoundedCornerShape(percent = 50)
     val xs = RoundedCornerShape(8.dp)
-    val chip = RoundedCornerShape(10.dp)
-    val tile = RoundedCornerShape(12.dp)
-    val stepper = RoundedCornerShape(14.dp)
-    val segmentTrack = RoundedCornerShape(15.dp)
-    val segment = RoundedCornerShape(11.dp)
-    val sm = RoundedCornerShape(16.dp)
+    val chip = RoundedCornerShape(8.dp)
+    val tile = RoundedCornerShape(10.dp)
+    val stepper = RoundedCornerShape(10.dp)
+    val segmentTrack = RoundedCornerShape(12.dp)
+    val segment = RoundedCornerShape(9.dp)
+    val sm = RoundedCornerShape(12.dp)
     /** Primary buttons, input fields. */
-    val button = RoundedCornerShape(18.dp)
-    val field = RoundedCornerShape(18.dp)
-    val fieldGroup = RoundedCornerShape(20.dp)
+    val button = RoundedCornerShape(14.dp)
+    val field = RoundedCornerShape(12.dp)
+    val fieldGroup = RoundedCornerShape(14.dp)
     /** Content cards, tiles, seat map. */
-    val card = RoundedCornerShape(22.dp)
+    val card = RoundedCornerShape(16.dp)
     /** Ticket cards. */
-    val ticket = RoundedCornerShape(24.dp)
+    val ticket = RoundedCornerShape(18.dp)
     /** Hero cards: search card, hotel card, card preview, boarding pass. */
-    val hero = RoundedCornerShape(26.dp)
-    val heroLg = RoundedCornerShape(28.dp)
-    val illustration = RoundedCornerShape(32.dp)
+    val hero = RoundedCornerShape(20.dp)
+    val heroLg = RoundedCornerShape(22.dp)
+    val illustration = RoundedCornerShape(24.dp)
     /** Seats: rounder backrest on top. */
     val seat = RoundedCornerShape(topStart = 12.dp, topEnd = 12.dp, bottomStart = 8.dp, bottomEnd = 8.dp)
 }

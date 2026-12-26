@@ -1,5 +1,6 @@
 package com.skypass.feature.home
 
+import com.skypass.core.designsystem.component.FlapText
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
@@ -16,7 +17,9 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -114,7 +117,7 @@ internal fun SearchCard(
             }
         }
 
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             Field(stringResource(R.string.home_adults), Modifier.weight(1.25f), compact = true) {
                 CounterStepper(
                     value = search.adults,
@@ -126,7 +129,7 @@ internal fun SearchCard(
                     incrementLabel = stringResource(R.string.home_more_adults),
                 )
             }
-            CabinField(search.cabin, cabinMenuOpen, onEvent, Modifier.weight(1f))
+            CabinField(search.cabin, cabinMenuOpen, onEvent, Modifier.weight(1f).fillMaxHeight())
         }
 
         TakeoffSearchButton(
@@ -137,7 +140,7 @@ internal fun SearchCard(
     }
 }
 
-/** FROM / TO stacked in one outlined box, with the navy swap button riding the divider. */
+/** FROM / TO stacked in one outlined box, with the ink swap button riding the divider. */
 @Composable
 private fun RouteBox(from: Airport, to: Airport, swapTurns: Int, fromIsNearby: Boolean, onEvent: (HomeEvent) -> Unit) {
     val colors = SkypassTheme.colors
@@ -171,34 +174,28 @@ private fun AirportRow(label: String, airport: Airport, rollsUp: Boolean, onClic
             .padding(horizontal = 16.dp, vertical = 12.dp),
     ) {
         Eyebrow(label)
-        Spacer(Modifier.height(2.dp))
-        // On swap the codes roll past each other, like a split-flap board.
-        AnimatedContent(
-            targetState = airport,
-            transitionSpec = {
-                val dir = if (rollsUp) 1 else -1
-                (slideInVertically(tween(Motion.ENTER, easing = Motion.EmphasizedDecelerate)) { dir * it } + fadeIn()) togetherWith
-                    (slideOutVertically(tween(Motion.EXIT)) { -dir * it } + fadeOut(tween(Motion.EXIT)))
-            },
-            contentKey = { it.code },
-            label = "airport",
-        ) { a ->
-            Row(verticalAlignment = Alignment.Bottom) {
-                Text(a.code, style = SkypassTheme.typography.code, color = SkypassTheme.colors.ink)
-                Spacer(Modifier.width(8.dp))
-                Text(
-                    a.city,
-                    style = SkypassTheme.typography.bodySm,
-                    color = SkypassTheme.colors.text2,
-                    modifier = Modifier.padding(bottom = 3.dp),
-                    maxLines = 1,
-                )
+        Spacer(Modifier.height(6.dp))
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            FlapText(airport.code)
+            Spacer(Modifier.width(12.dp))
+            // On swap the cities pass each other while the codes flip.
+            AnimatedContent(
+                targetState = airport,
+                transitionSpec = {
+                    val dir = if (rollsUp) 1 else -1
+                    (slideInVertically(tween(Motion.ENTER, easing = Motion.EmphasizedDecelerate)) { dir * it } + fadeIn()) togetherWith
+                        (slideOutVertically(tween(Motion.EXIT)) { -dir * it } + fadeOut(tween(Motion.EXIT)))
+                },
+                contentKey = { it.code },
+                label = "city",
+            ) { a ->
+                Text(a.city, style = SkypassTheme.typography.titleSm, color = SkypassTheme.colors.ink, maxLines = 1)
             }
         }
     }
 }
 
-/** 44dp navy circle with a 4dp white ring; each tap adds half a turn with a little overshoot. */
+/** 44dp ink circle with a 4dp white ring; each tap adds half a turn with a little overshoot. */
 @Composable
 private fun SwapButton(turns: Int, onClick: () -> Unit, modifier: Modifier = Modifier) {
     val colors = SkypassTheme.colors
@@ -225,7 +222,7 @@ private fun SwapButton(turns: Int, onClick: () -> Unit, modifier: Modifier = Mod
     }
 }
 
-/** Outlined field with a DM Mono label (DEPART, RETURN, ADULTS, CABIN). */
+/** Outlined field with a Archivo Narrow label (DEPART, RETURN, ADULTS, CABIN). */
 @Composable
 internal fun Field(
     label: String,

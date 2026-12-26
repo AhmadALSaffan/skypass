@@ -34,7 +34,6 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -57,6 +56,7 @@ import com.skypass.core.designsystem.component.OutlinedButton
 import com.skypass.core.designsystem.component.PolicyNote
 import com.skypass.core.designsystem.component.PrimaryButton
 import com.skypass.core.designsystem.component.SkypassTextField
+import com.skypass.core.designsystem.component.rememberLockableSheetState
 import com.skypass.core.designsystem.icon.SkypassIcons
 import com.skypass.core.designsystem.theme.Motion
 import com.skypass.core.designsystem.theme.Shapes
@@ -65,10 +65,10 @@ import com.skypass.core.domain.usecase.ProfileProblem
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun Sheet(onDismiss: () -> Unit, content: @Composable () -> Unit) {
+private fun Sheet(onDismiss: () -> Unit, locked: Boolean = false, content: @Composable () -> Unit) {
     ModalBottomSheet(
         onDismissRequest = onDismiss,
-        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+        sheetState = rememberLockableSheetState(locked),
         containerColor = SkypassTheme.colors.bg,
     ) { content() }
 }
@@ -87,7 +87,7 @@ private fun SheetTitle(title: String, subtitle: String) {
 
 @Composable
 internal fun PersonalInfoSheet(draft: PersonalInfoDraft, onEvent: (ProfileEvent) -> Unit) {
-    Sheet(onDismiss = { if (draft.pickingAirport) onEvent(ProfileEvent.CancelAirportPick) else onEvent(ProfileEvent.DismissSheet) }) {
+    Sheet(onDismiss = { onEvent(ProfileEvent.DismissSheet) }, locked = draft.saving) {
         AnimatedContent(
             targetState = draft.pickingAirport,
             transitionSpec = { fadeIn(tween(Motion.SCREEN)) togetherWith fadeOut(tween(Motion.EXIT)) },

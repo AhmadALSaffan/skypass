@@ -172,11 +172,13 @@ class SavedViewModel @Inject constructor(
         val removed = _uiState.value.removed ?: return
         _uiState.update { s -> s.copy(items = s.items?.let { restore(it, removed) }, removed = null) }
         viewModelScope.launch {
-            when (removed) {
+            val result = when (removed) {
                 is Removed.Flight -> setFlightSaved(removed.item.instanceId, true)
                 is Removed.Hotel -> setHotelSaved(removed.item.hotel.id, true)
                 is Removed.Destination -> setDestinationSaved(removed.item.destination.id, true)
             }
+            // Not saved after all: take the card out again, with Undo still on offer.
+            if (result is Outcome.Failure) _uiState.update { s -> s.copy(items = s.items?.let { without(it, removed) }, removed = removed) }
         }
     }
 
@@ -184,6 +186,12 @@ class SavedViewModel @Inject constructor(
         is Removed.Flight -> items.copy(flights = items.flights.insertAt(removed.index, removed.item))
         is Removed.Hotel -> items.copy(hotels = items.hotels.insertAt(removed.index, removed.item))
         is Removed.Destination -> items.copy(destinations = items.destinations.insertAt(removed.index, removed.item))
+    }
+
+    private fun without(items: SavedItems, removed: Removed): SavedItems = when (removed) {
+        is Removed.Flight -> items.copy(flights = items.flights - removed.item)
+        is Removed.Hotel -> items.copy(hotels = items.hotels - removed.item)
+        is Removed.Destination -> items.copy(destinations = items.destinations - removed.item)
     }
 
     private fun <T> List<T>.insertAt(index: Int, item: T): List<T> =

@@ -94,11 +94,12 @@ sealed interface BookingEvent {
     data object DismissEditor : BookingEvent
     data object Continue : BookingEvent
     data object Retry : BookingEvent
+    /** Back on the screen (e.g. from payment): seats may have gone meanwhile. */
+    data object Refresh : BookingEvent
 }
 
 sealed interface BookingEffect {
     data class OpenPayment(val request: PaymentRequest) : BookingEffect
-    data object PassengerSaveFailed : BookingEffect
 }
 
 @HiltViewModel
@@ -147,9 +148,10 @@ class BookingViewModel @Inject constructor(
                 s.copy(editor = old.edit(event.editor))
             }
             BookingEvent.SavePassenger -> save()
-            BookingEvent.DismissEditor -> _uiState.update { it.copy(editor = null) }
+            BookingEvent.DismissEditor -> _uiState.update { if (it.editor?.saving == true) it else it.copy(editor = null) }
             BookingEvent.Continue -> proceed()
             BookingEvent.Retry -> load()
+            BookingEvent.Refresh -> refreshSeats()
         }
     }
 
@@ -176,17 +178,45 @@ class BookingViewModel @Inject constructor(
                 }
                 leg.copy(flight = (offer as Outcome.Success).value, map = seatMap, assignments = assignments)
             }
-            val passengers = loadPassengers()
-            reprice { it.copy(loading = false, legs = legs, passengers = passengers) }
+            when (val passengers = loadPassengers()) {
+                is Outcome.Failure -> _uiState.update { it.copy(loading = false, error = passengers.error) }
+                is Outcome.Success -> reprice { it.copy(loading = false, legs = legs, passengers = passengers.value) }
+            }
+        }
+    }
+
+    /** Fresh seat maps. A traveller whose seat was taken by someone else has to pick another. */
+    private fun refreshSeats() {
+        val before = _uiState.value
+        if (before.loading || before.error != null) return
+        viewModelScope.launch {
+            val maps = before.legs.map { leg -> async { getSeatMap(leg.instanceId, args.cabin) } }.map { it.await() }
+            reprice { s ->
+                val legs = s.legs.mapIndexed { i, leg ->
+                    val map = (maps[i] as? Outcome.Success)?.value ?: return@mapIndexed leg
+                    leg.copy(map = map, assignments = leg.assignments.filterValues { code -> map.seat(code)?.taken == false })
+                }
+                val unseated = legs.indexOfFirst { leg -> (0 until s.adults).any { it !in leg.assignments } }
+                if (unseated < 0 || s.allSeated.not()) {
+                    s.copy(legs = legs)
+                } else {
+                    s.copy(legs = legs, activeLeg = unseated, activeTraveller = (0 until s.adults).first { it !in legs[unseated].assignments })
+                }
+            }
         }
     }
 
     /** Saved travellers; the first time, the account holder becomes the primary one (details to finish). */
-    private suspend fun loadPassengers(): List<Passenger> {
-        val saved = (getPassengers() as? Outcome.Success)?.value.orEmpty()
-        if (saved.isNotEmpty()) return saved
-        val session = observeSession().first() ?: return emptyList()
-        val name = session.fullName?.trim()?.split(Regex("\\s+")) ?: return emptyList()
+    private suspend fun loadPassengers(): Outcome<List<Passenger>, AppError> {
+        // A failed load isn't "no travellers": going on would save the account holder a second time.
+        val saved = when (val result = getPassengers()) {
+            is Outcome.Failure -> return result
+            is Outcome.Success -> result.value
+        }
+        if (saved.isNotEmpty()) return Outcome.Success(saved)
+        val none = Outcome.Success(emptyList<Passenger>())
+        val session = observeSession().first() ?: return none
+        val name = session.fullName?.trim()?.split(Regex("\\s+")) ?: return none
         val created = savePassenger(
             Passenger(
                 id = null,
@@ -196,7 +226,7 @@ class BookingViewModel @Inject constructor(
                 isPrimary = true,
             ),
         )
-        return listOfNotNull((created as? Outcome.Success)?.value)
+        return Outcome.Success(listOfNotNull((created as? Outcome.Success)?.value))
     }
 
     /**
@@ -228,12 +258,13 @@ class BookingViewModel @Inject constructor(
 
     private fun save() {
         val editor = _uiState.value.editor ?: return
+        if (editor.saving) return
         val problems = validatePassenger(editor.toPassenger(), tripEnds())
         if (problems.isNotEmpty()) {
             _uiState.update { it.copy(editor = editor.copy(problems = problems)) }
             return
         }
-        _uiState.update { it.copy(editor = editor.copy(saving = true)) }
+        _uiState.update { it.copy(editor = editor.copy(saving = true, failed = false)) }
         viewModelScope.launch {
             when (val result = savePassenger(editor.toPassenger())) {
                 is Outcome.Success -> reprice { s ->
@@ -245,10 +276,8 @@ class BookingViewModel @Inject constructor(
                     }
                     s.copy(passengers = list.sortedByDescending { it.isPrimary }, editor = null)
                 }
-                is Outcome.Failure -> {
-                    _uiState.update { it.copy(editor = editor.copy(saving = false)) }
-                    _effects.send(BookingEffect.PassengerSaveFailed)
-                }
+                // Said in the sheet itself: a snackbar would be hidden behind it.
+                is Outcome.Failure -> _uiState.update { it.copy(editor = it.editor?.copy(saving = false, failed = true)) }
             }
         }
     }

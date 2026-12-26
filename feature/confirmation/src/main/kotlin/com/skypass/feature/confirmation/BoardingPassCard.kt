@@ -1,5 +1,7 @@
 package com.skypass.feature.confirmation
 
+import com.skypass.core.designsystem.theme.SkypassTheme
+import com.skypass.core.designsystem.component.FlapText
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -32,15 +34,16 @@ import com.skypass.core.designsystem.component.AnzWordmark
 import com.skypass.core.designsystem.component.Perforation
 import com.skypass.core.designsystem.component.QrCode
 import com.skypass.core.designsystem.icon.SkypassIcons
-import com.skypass.core.designsystem.theme.DmMono
-import com.skypass.core.designsystem.theme.JakartaSans
+import com.skypass.core.designsystem.theme.ArchivoNarrow
+import com.skypass.core.designsystem.theme.Archivo
+import com.skypass.core.designsystem.theme.ArchivoWide
 import com.skypass.core.model.BoardingPass
 import java.time.format.DateTimeFormatter
 
-// The pass is paper: white with navy ink in light and dark mode alike.
-internal val PassInk = Color(0xFF1C2550)
-internal val PassMuted = Color(0xFF5B6386)
-private val PassPerforation = Color(0xFFD7DAE6)
+// The pass is paper: white with ink ink in light and dark mode alike.
+internal val PassInk = Color(0xFF101114)
+internal val PassMuted = Color(0xFF5F636E)
+private val PassPerforation = Color(0xFFD9DBE0)
 private val PassShape = RoundedCornerShape(26.dp)
 private val Clock = DateTimeFormatter.ofPattern("HH:mm")
 private val Day = DateTimeFormatter.ofPattern("d MMM")
@@ -74,16 +77,16 @@ internal fun BoardingPassCard(pass: BoardingPass, notchColor: Color, modifier: M
 
         Row(Modifier.padding(horizontal = 20.dp, vertical = 16.dp), verticalAlignment = Alignment.CenterVertically) {
             Column {
-                Text(pass.originCode, style = text(34, FontWeight.ExtraBold, -0.02f), color = PassInk)
-                Text(pass.originCity, style = text(12, FontWeight.Normal), color = PassMuted)
+                FlapText(pass.originCode, style = SkypassTheme.typography.price)
+                Text(pass.originCity, modifier = Modifier.padding(top = 5.dp), style = text(12, FontWeight.Normal), color = PassMuted)
             }
             Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
                 Icon(SkypassIcons.Plane, contentDescription = null, tint = PassInk, modifier = Modifier.size(18.dp).graphicsLayer { rotationZ = 90f })
                 Text("${pass.durationMinutes / 60}h ${pass.durationMinutes % 60}m", style = mono(11), color = PassMuted)
             }
             Column(horizontalAlignment = Alignment.End) {
-                Text(pass.destinationCode, style = text(34, FontWeight.ExtraBold, -0.02f), color = PassInk)
-                Text(pass.destinationCity, style = text(12, FontWeight.Normal), color = PassMuted)
+                FlapText(pass.destinationCode, style = SkypassTheme.typography.price)
+                Text(pass.destinationCity, modifier = Modifier.padding(top = 5.dp), style = text(12, FontWeight.Normal), color = PassMuted)
             }
         }
 
@@ -124,6 +127,6 @@ private fun Field(label: String, value: String, modifier: Modifier = Modifier) {
 }
 
 private fun text(size: Int, weight: FontWeight, tracking: Float = 0f) =
-    TextStyle(fontFamily = JakartaSans, fontWeight = weight, fontSize = size.sp, lineHeight = (size * 1.15f).sp, letterSpacing = tracking.em)
+    TextStyle(fontFamily = if (weight == FontWeight.ExtraBold) ArchivoWide else Archivo, fontWeight = weight, fontSize = size.sp, lineHeight = (size * 1.15f).sp, letterSpacing = tracking.em)
 
-private fun mono(size: Int, tracking: Float = 0f) = TextStyle(fontFamily = DmMono, fontSize = size.sp, letterSpacing = tracking.em)
+private fun mono(size: Int, tracking: Float = 0f) = TextStyle(fontFamily = ArchivoNarrow, fontSize = size.sp, letterSpacing = tracking.em)

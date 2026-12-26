@@ -8,6 +8,7 @@ import kotlinx.serialization.Serializable
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.LocalTime
+import kotlin.math.roundToInt
 
 /** Row of `search_flights(...)`. */
 @Serializable
@@ -61,8 +62,8 @@ internal data class FlightOfferDto(
         status = FlightStatus.fromApi(status),
         rating = rating,
         perks = perks,
-        priceUsd = priceUsd.toInt(),
-        totalUsd = totalUsd.toInt(),
+        priceUsd = priceUsd.roundToInt(),
+        totalUsd = totalUsd.roundToInt(),
         isBestValue = isBestValue,
     )
 }
@@ -73,7 +74,7 @@ internal data class DayPriceDto(
     val day: String,
     @SerialName("min_price_usd") val minPriceUsd: Double? = null,
 ) {
-    fun toModel() = DayPrice(LocalDate.parse(day), minPriceUsd?.toInt())
+    fun toModel() = DayPrice(LocalDate.parse(day), minPriceUsd?.roundToInt())
 }
 
 @Serializable

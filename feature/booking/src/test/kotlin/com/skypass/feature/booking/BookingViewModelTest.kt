@@ -154,4 +154,16 @@ class BookingViewModelTest {
         vm.onEvent(BookingEvent.Retry)
         assertNull(vm.uiState.value.error)
     }
+
+    @Test
+    fun `travellers that can't be loaded are an error, not a second account holder`() {
+        passengers.stored += TestPassengers.TINA
+        passengers.loadFailure = AppError.Network
+        val vm = viewModel()
+        assertEquals(AppError.Network, vm.uiState.value.error)
+        assertEquals(1, passengers.stored.size)
+        passengers.loadFailure = null
+        vm.onEvent(BookingEvent.Retry)
+        assertEquals(listOf("p-1"), vm.uiState.value.travellers.map { it.id })
+    }
 }

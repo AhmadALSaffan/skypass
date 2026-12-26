@@ -9,6 +9,7 @@ import android.location.LocationManager
 import android.os.Build
 import android.os.CancellationSignal
 import androidx.core.content.ContextCompat
+import androidx.core.location.LocationManagerCompat
 import com.skypass.core.domain.repository.LocationRepository
 import com.skypass.core.model.GeoPoint
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -50,12 +51,14 @@ internal class AndroidLocationRepository @Inject constructor(
             LocationManager.GPS_PROVIDER in providers -> LocationManager.GPS_PROVIDER
             else -> null
         }
-        val fresh = if (provider != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+        val fresh = if (provider != null) {
             withTimeoutOrNull(TIMEOUT_MS) {
                 suspendCancellableCoroutine<Location?> { cont ->
                     val signal = CancellationSignal()
                     cont.invokeOnCancellation { signal.cancel() }
-                    manager.getCurrentLocation(provider, signal, context.mainExecutor) { cont.resume(it) }
+                    LocationManagerCompat.getCurrentLocation(manager, provider, signal, ContextCompat.getMainExecutor(context)) {
+                        if (cont.isActive) cont.resume(it)
+                    }
                 }
             }
         } else {

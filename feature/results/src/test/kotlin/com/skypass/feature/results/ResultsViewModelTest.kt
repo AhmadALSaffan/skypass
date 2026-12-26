@@ -17,16 +17,17 @@ import com.skypass.core.testing.FakeFlightSearchRepository
 import com.skypass.core.testing.FakeSavedFlightsRepository
 import com.skypass.core.testing.MainDispatcherExtension
 import com.skypass.core.testing.TestFlights
+import java.time.Clock
+import java.time.Instant
+import java.time.LocalDate
+import java.time.LocalDateTime
+import java.time.ZoneId
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.extension.RegisterExtension
-import java.time.Clock
-import java.time.Instant
-import java.time.LocalDate
-import java.time.ZoneId
 
 class ResultsViewModelTest {
 
@@ -43,11 +44,13 @@ class ResultsViewModelTest {
         leg: TripLeg = TripLeg.Outbound,
         outbound: String? = null,
         adults: Int = 1,
+        outboundArrival: String? = null,
     ) = ResultsViewModel(
         savedStateHandle = SavedStateHandle(
             mapOf(
                 "from" to "JFK", "to" to "LAX", "date" to "2026-11-20", "returnDate" to returnDate,
                 "adults" to adults, "cabin" to "economy", "leg" to leg, "outboundInstanceId" to outbound,
+                "outboundArrival" to outboundArrival,
             ),
         ),
         searchFlights = SearchFlightsUseCase(flights),
@@ -157,6 +160,24 @@ class ResultsViewModelTest {
             val effect = awaitItem() as ResultsEffect.OpenBooking
             assertEquals("nz5", effect.selection.outboundInstanceId)
             assertEquals("aa", effect.selection.returnInstanceId)
+        }
+    }
+
+    @Test
+    fun `the way back leaves after the way out has landed`() {
+        val vm = viewModel(returnDate = "2026-11-20", leg = TripLeg.Return, outbound = "x", outboundArrival = "2026-11-20T09:30")
+        assertEquals(setOf("aa", "as"), vm.uiState.value.visible.map { it.instanceId }.toSet())
+        vm.onEvent(ResultsEvent.SelectDate(LocalDate.of(2026, 11, 19)))
+        assertEquals(LocalDate.of(2026, 11, 20), vm.uiState.value.selectedDate)
+    }
+
+    @Test
+    fun `an outbound that lands after the return date moves the return date`() = runTest {
+        flights.flightsByDate = mapOf(LocalDate.of(2026, 11, 20) to listOf(TestFlights.NZ5.copy(arrival = LocalDateTime.of(2026, 11, 22, 6, 0))))
+        val vm = viewModel(returnDate = "2026-11-21")
+        vm.effects.test {
+            vm.onEvent(ResultsEvent.SelectFlight("nz5"))
+            assertEquals("2026-11-22", (awaitItem() as ResultsEffect.PickReturn).destination.date)
         }
     }
 }

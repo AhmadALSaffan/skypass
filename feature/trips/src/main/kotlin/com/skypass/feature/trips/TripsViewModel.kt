@@ -1,5 +1,7 @@
 package com.skypass.feature.trips
 
+import com.skypass.core.domain.usecase.TripSection
+import com.skypass.core.model.ReservationStatus
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -113,8 +115,8 @@ class TripsViewModel @Inject constructor(
                 is OpenBooking.Car -> send(TripsEffect.Directions(open.booking.pickupLocation))
                 null -> Unit
             }
-            TripsEvent.AskCancel -> _uiState.update { it.copy(cancel = CancelStep.Confirming, cancelError = null) }
-            TripsEvent.KeepBooking -> _uiState.update { it.copy(cancel = CancelStep.None) }
+            TripsEvent.AskCancel -> _uiState.update { if (it.cancel == CancelStep.Cancelling) it else it.copy(cancel = CancelStep.Confirming, cancelError = null) }
+            TripsEvent.KeepBooking -> _uiState.update { if (it.cancel == CancelStep.Cancelling) it else it.copy(cancel = CancelStep.None) }
             TripsEvent.ConfirmCancel -> cancel()
             TripsEvent.FindMore -> send(
                 when (_uiState.value.tab) {
@@ -131,15 +133,17 @@ class TripsViewModel @Inject constructor(
         if (!quiet) _uiState.update { it.copy(loading = true, error = null) }
         viewModelScope.launch {
             when (val result = getMyTrips()) {
-                is Outcome.Failure -> _uiState.update { it.copy(loading = false, error = result.error) }
+                // A quiet refresh that fails keeps what's on screen.
+                is Outcome.Failure -> _uiState.update { if (quiet && it.trips != null) it else it.copy(loading = false, error = result.error) }
                 is Outcome.Success -> _uiState.update { s ->
+                    val trips = result.value.keepingLoaded(s.trips)
                     // Keep the open sheet showing the fresh copy (e.g. now cancelled).
                     val open = when (val o = s.open) {
-                        is OpenBooking.Stay -> result.value.stays.all().firstOrNull { it.reference == o.booking.reference }?.let { OpenBooking.Stay(it) }
-                        is OpenBooking.Car -> result.value.cars.all().firstOrNull { it.reference == o.booking.reference }?.let { OpenBooking.Car(it) }
+                        is OpenBooking.Stay -> trips.stays.all().firstOrNull { it.reference == o.booking.reference }?.let { OpenBooking.Stay(it) }
+                        is OpenBooking.Car -> trips.cars.all().firstOrNull { it.reference == o.booking.reference }?.let { OpenBooking.Car(it) }
                         null -> null
                     }
-                    s.copy(loading = false, error = null, trips = result.value, open = open)
+                    s.copy(loading = false, error = null, trips = trips, open = open)
                 }
             }
         }
@@ -157,7 +161,18 @@ class TripsViewModel @Inject constructor(
             when (val result = cancelReservation(reference)) {
                 is Outcome.Failure -> _uiState.update { it.copy(cancel = CancelStep.Confirming, cancelError = result.error) }
                 is Outcome.Success -> {
-                    _uiState.update { it.copy(cancel = CancelStep.None) }
+                    // Shown as cancelled straight away, even if the refresh below can't get through.
+                    _uiState.update { s ->
+                        s.copy(
+                            cancel = CancelStep.None,
+                            trips = s.trips?.cancelled(reference),
+                            open = when (val o = s.open) {
+                                is OpenBooking.Stay -> if (o.booking.reference == reference) OpenBooking.Stay(o.booking.cancelled()) else o
+                                is OpenBooking.Car -> if (o.booking.reference == reference) OpenBooking.Car(o.booking.cancelled()) else o
+                                null -> null
+                            },
+                        )
+                    }
                     load(quiet = true)
                 }
             }
@@ -173,4 +188,25 @@ class TripsViewModel @Inject constructor(
     }
 }
 
-private fun <T> com.skypass.core.domain.usecase.TripSection<T>.all(): List<T> = upcoming + past
+private fun <T> TripSection<T>.all(): List<T> = upcoming + past
+
+/** A list that couldn't be refreshed keeps the copy loaded before. */
+private fun MyTrips.keepingLoaded(before: MyTrips?): MyTrips = if (before == null) this else copy(
+    flights = if (flights.error != null) before.flights else flights,
+    stays = if (stays.error != null) before.stays else stays,
+    cars = if (cars.error != null) before.cars else cars,
+)
+
+private fun StayBooking.cancelled() = copy(status = ReservationStatus.Cancelled)
+private fun CarBooking.cancelled() = copy(status = ReservationStatus.Cancelled)
+
+/** The stay or car with [reference], cancelled and moved to the past list. */
+private fun MyTrips.cancelled(reference: String): MyTrips = copy(
+    stays = stays.cancelling({ it.reference == reference }) { it.cancelled() },
+    cars = cars.cancelling({ it.reference == reference }) { it.cancelled() },
+)
+
+private fun <T> TripSection<T>.cancelling(isIt: (T) -> Boolean, cancel: (T) -> T): TripSection<T> {
+    val booking = upcoming.firstOrNull(isIt) ?: return this
+    return copy(upcoming = upcoming - booking, past = listOf(cancel(booking)) + past)
+}

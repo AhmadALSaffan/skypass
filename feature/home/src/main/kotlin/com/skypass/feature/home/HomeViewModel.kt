@@ -1,5 +1,8 @@
 package com.skypass.feature.home
 
+import com.skypass.core.model.UserSession
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.cancelAndJoin
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.skypass.core.domain.usecase.ConsumeSearchIntentUseCase
@@ -61,7 +64,7 @@ data class HomeUiState(
     /** True when FROM was filled from the traveller's location. */
     val fromIsNearby: Boolean = false,
     val firstBookableDate: LocalDate = LocalDate.now(),
-    val lastBookableDate: LocalDate = LocalDate.now().plusDays(CreateDefaultSearchUseCase.BOOKING_WINDOW_DAYS),
+    val lastBookableDate: LocalDate = CreateDefaultSearchUseCase.lastBookableDate(LocalDate.now()),
 )
 
 sealed interface HomeEvent {
@@ -86,6 +89,8 @@ sealed interface HomeEvent {
     data object Search : HomeEvent
     data class DestinationTapped(val destination: Destination) : HomeEvent
     data object Retry : HomeEvent
+    /** Back on the tab: the trip, the name or the home airport may have changed. */
+    data object Refresh : HomeEvent
 }
 
 sealed interface HomeEffect {
@@ -115,7 +120,7 @@ class HomeViewModel @Inject constructor(
         HomeUiState(
             dayPart = greeting(),
             firstBookableDate = today,
-            lastBookableDate = today.plusDays(CreateDefaultSearchUseCase.BOOKING_WINDOW_DAYS),
+            lastBookableDate = CreateDefaultSearchUseCase.lastBookableDate(today),
         ),
     )
     val uiState: StateFlow<HomeUiState> = _uiState.asStateFlow()
@@ -127,12 +132,13 @@ class HomeViewModel @Inject constructor(
     /** Once the traveller picks FROM themselves, location never overrides it. */
     private var fromChosenByUser = false
     private var listeningForIntents = false
+    private var profileHome: String? = null
+    private var tripJob: Job? = null
+    private var shownBefore = false
 
     init {
         load()
-        viewModelScope.launch {
-            observeUpcomingTrip().collect { trip -> _uiState.update { it.copy(trip = trip, tripLoaded = true) } }
-        }
+        observeTrip()
     }
 
     fun onEvent(event: HomeEvent) {
@@ -181,16 +187,61 @@ class HomeViewModel @Inject constructor(
                 send(HomeEffect.ScrollToSearch)
             }
             HomeEvent.Retry -> load()
+            HomeEvent.Refresh -> refresh()
         }
+    }
+
+    private fun observeTrip() {
+        val previous = tripJob
+        tripJob = viewModelScope.launch {
+            // Let the old live channel close before opening one for the same flight.
+            previous?.cancelAndJoin()
+            observeUpcomingTrip().collect { trip -> _uiState.update { it.copy(trip = trip, tripLoaded = true) } }
+        }
+    }
+
+    private fun refresh() {
+        // The first time on screen everything is being loaded already.
+        if (!shownBefore) {
+            shownBefore = true
+            return
+        }
+        observeTrip()
+        if (airports.isEmpty()) return
+        viewModelScope.launch {
+            val profile = (getProfile() as? Outcome.Success)?.value ?: return@launch
+            showTraveller(profile.fullName ?: observeSession().first()?.fullName, observeSession().first())
+            if (profile.homeAirport == profileHome) return@launch
+            profileHome = profile.homeAirport
+            val home = airports.firstOrNull { it.code == profile.homeAirport } ?: return@launch
+            // Where the traveller is, or the airport they picked, still wins for FROM.
+            if (_uiState.value.fromIsNearby) return@launch
+            if (!fromChosenByUser) updateSearch { q -> if (q.to.code == home.code) q.copy(from = home, to = q.from) else q.copy(from = home) }
+            _uiState.update { it.copy(homeCity = home.city) }
+            loadPopular(home.code)
+        }
+    }
+
+    /** The name set in Personal information wins over the sign-in (guests have none). */
+    private fun showTraveller(name: String?, session: UserSession?) = _uiState.update {
+        it.copy(
+            travellerName = name,
+            initials = name?.split(' ')?.filter { it.isNotBlank() }?.take(2)?.joinToString("") { it.first().uppercase() }
+                ?.ifEmpty { null } ?: session?.initials ?: "",
+            isGuest = session?.isGuest == true,
+        )
     }
 
     private fun load() {
         _uiState.update { it.copy(loadFailed = false) }
         viewModelScope.launch {
             val session = observeSession().first()
+            // Known on the phone: greet the traveller even when nothing else loads.
+            if (_uiState.value.travellerName == null) showTraveller(session?.fullName, session)
             val profile = (getProfile() as? Outcome.Success)?.value
+            if (profile?.fullName != null) showTraveller(profile.fullName, session)
             val loaded = getAirports()
-            if (loaded !is Outcome.Success) {
+            if (loaded !is Outcome.Success || loaded.value.size < 2) {
                 _uiState.update { it.copy(loadFailed = true) }
                 return@launch
             }
@@ -199,14 +250,9 @@ class HomeViewModel @Inject constructor(
                 ?: airports.firstOrNull { it.code == DEFAULT_HOME } ?: airports.first()
             val destination = airports.firstOrNull { it.code == if (home.code == DEFAULT_TO) "AKL" else DEFAULT_TO }
                 ?: airports.first { it.code != home.code }
-            val name = profile?.fullName ?: session?.fullName
+            profileHome = profile?.homeAirport
             _uiState.update {
                 it.copy(
-                    travellerName = name,
-                    // The name set in Personal information wins over the sign-in (guests have none).
-                    initials = name?.split(' ')?.filter { it.isNotBlank() }?.take(2)?.joinToString("") { it.first().uppercase() }
-                        ?.ifEmpty { null } ?: session?.initials ?: "",
-                    isGuest = session?.isGuest == true,
                     search = it.search ?: createDefaultSearch(home, destination),
                     homeCity = home.city,
                 )

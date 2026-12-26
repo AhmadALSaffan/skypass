@@ -20,11 +20,11 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -80,7 +80,10 @@ import com.skypass.core.designsystem.theme.SkypassTheme
 import com.skypass.core.designsystem.theme.SoftShadow
 import com.skypass.core.designsystem.theme.reveal
 import com.skypass.core.designsystem.theme.softShadow
+import com.skypass.core.model.AuthError
+import com.skypass.core.model.Outcome
 import com.skypass.core.model.UserSession
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
@@ -99,7 +102,14 @@ fun SignInRoute(
             when (effect) {
                 // The Google sheet needs the Activity, so it runs here and reports back.
                 SignInEffect.LaunchGoogleSheet -> scope.launch {
-                    viewModel.onEvent(SignInEvent.GoogleTokenReceived(viewModel.googleIdTokens.requestIdToken(context)))
+                    val token = try {
+                        viewModel.googleIdTokens.requestIdToken(context)
+                    } catch (e: CancellationException) {
+                        // Rotated with the Google sheet open: the ViewModel lives on, so free its buttons.
+                        viewModel.onEvent(SignInEvent.GoogleTokenReceived(Outcome.Failure(AuthError.Cancelled)))
+                        throw e
+                    }
+                    viewModel.onEvent(SignInEvent.GoogleTokenReceived(token))
                 }
                 SignInEffect.ForgetGoogleAccount -> scope.launch { viewModel.googleIdTokens.clearChosenAccount(context) }
                 SignInEffect.NavigateHome -> signedIn()
@@ -190,7 +200,7 @@ internal fun SignInScreen(
 
 private data class Tile(val code: String, val city: String, val color: @Composable () -> Color)
 
-/** 3×2 airport tiles from the board; the navy one holds a plane that turns into place and floats. */
+/** 3×2 airport tiles from the board; the yellow one holds a plane that turns into place and floats. */
 @Composable
 private fun AirportTiles() {
     val colors = SkypassTheme.colors
@@ -254,13 +264,13 @@ private fun PlaneTile(modifier: Modifier, index: Int) {
     Box(
         modifier
             .clip(Shapes.card)
-            .background(SkypassTheme.colors.ink),
+            .background(SkypassTheme.colors.accent),
         contentAlignment = Alignment.Center,
     ) {
         Icon(
             SkypassIcons.Plane,
             contentDescription = null,
-            tint = SkypassTheme.colors.onInk,
+            tint = SkypassTheme.colors.onAccent,
             modifier = Modifier
                 .size(34.dp)
                 .graphicsLayer {

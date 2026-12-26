@@ -1,5 +1,6 @@
 package com.skypass.core.ui
 
+import com.skypass.core.designsystem.component.rememberLockableSheetState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -26,7 +27,6 @@ import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.SelectableDates
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberDatePickerState
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -79,7 +79,7 @@ fun PassengerSheet(
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
-        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+        sheetState = rememberLockableSheetState(locked = editor.saving),
         containerColor = SkypassTheme.colors.bg,
     ) {
         Column(
@@ -175,6 +175,7 @@ fun PassengerSheet(
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email, imeAction = ImeAction.Done),
             )
 
+            if (editor.failed) Text(stringResource(R.string.passenger_save_failed), style = SkypassTheme.typography.bodySm, color = SkypassTheme.colors.danger)
             PrimaryButton(
                 text = stringResource(R.string.passenger_editor_save),
                 onClick = onSave,

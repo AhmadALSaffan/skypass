@@ -28,7 +28,8 @@ data class PassengersUiState(
     val editor: PassengerEditor? = null,
     /** The traveller waiting for "Remove?" to be confirmed. */
     val confirmingDelete: String? = null,
-    val saveFailed: Boolean = false,
+    /** The last removal was refused or offline: the traveller is back in the list. */
+    val deleteFailed: Boolean = false,
     val today: LocalDate = LocalDate.now(),
 )
 
@@ -64,12 +65,12 @@ class PassengersViewModel @Inject constructor(
     fun onEvent(event: PassengersEvent) {
         when (event) {
             // The first traveller saved becomes the primary one (the account holder).
-            PassengersEvent.Add -> _uiState.update { it.copy(editor = PassengerEditor(isPrimary = it.passengers.isEmpty()), saveFailed = false) }
-            is PassengersEvent.Edit -> _uiState.update { it.copy(editor = PassengerEditor.from(event.passenger), saveFailed = false) }
+            PassengersEvent.Add -> _uiState.update { it.copy(editor = PassengerEditor(isPrimary = it.passengers.isEmpty())) }
+            is PassengersEvent.Edit -> _uiState.update { it.copy(editor = PassengerEditor.from(event.passenger)) }
             is PassengersEvent.UpdateEditor -> _uiState.update { s -> s.copy(editor = s.editor?.edit(event.editor)) }
             PassengersEvent.Save -> save()
             PassengersEvent.DismissEditor -> _uiState.update { if (it.editor?.saving == true) it else it.copy(editor = null) }
-            is PassengersEvent.AskDelete -> _uiState.update { it.copy(confirmingDelete = event.passengerId) }
+            is PassengersEvent.AskDelete -> _uiState.update { it.copy(confirmingDelete = event.passengerId, deleteFailed = false) }
             PassengersEvent.CancelDelete -> _uiState.update { it.copy(confirmingDelete = null) }
             PassengersEvent.ConfirmDelete -> delete()
             PassengersEvent.Retry -> load()
@@ -95,7 +96,7 @@ class PassengersViewModel @Inject constructor(
             _uiState.update { it.copy(editor = editor.copy(problems = problems)) }
             return
         }
-        _uiState.update { it.copy(editor = editor.copy(saving = true), saveFailed = false) }
+        _uiState.update { it.copy(editor = editor.copy(saving = true, failed = false)) }
         viewModelScope.launch {
             when (val result = savePassenger(editor.toPassenger())) {
                 is Outcome.Success -> _uiState.update { s ->
@@ -103,18 +104,24 @@ class PassengersViewModel @Inject constructor(
                     val list = if (s.passengers.any { it.id == saved.id }) s.passengers.map { if (it.id == saved.id) saved else it } else s.passengers + saved
                     s.copy(editor = null, passengers = list)
                 }
-                is Outcome.Failure -> _uiState.update { it.copy(editor = it.editor?.copy(saving = false), saveFailed = true) }
+                is Outcome.Failure -> _uiState.update { it.copy(editor = it.editor?.copy(saving = false, failed = true)) }
             }
         }
     }
 
     private fun delete() {
         val id = _uiState.value.confirmingDelete ?: return
-        val before = _uiState.value.passengers
+        val index = _uiState.value.passengers.indexOfFirst { it.id == id }
+        val passenger = _uiState.value.passengers.getOrNull(index) ?: return
         // Optimistic: the card goes at once and comes back if the server refuses.
         _uiState.update { s -> s.copy(confirmingDelete = null, passengers = s.passengers.filterNot { it.id == id }) }
         viewModelScope.launch {
-            if (deletePassenger(id) is Outcome.Failure) _uiState.update { it.copy(passengers = before) }
+            if (deletePassenger(id) is Outcome.Failure) {
+                _uiState.update { s ->
+                    val list = s.passengers.toMutableList().apply { add(index.coerceAtMost(size), passenger) }
+                    s.copy(passengers = list, deleteFailed = true)
+                }
+            }
         }
     }
 }

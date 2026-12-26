@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -66,7 +67,7 @@ internal fun CabinField(
     val colors = SkypassTheme.colors
     val chevron by animateFloatAsState(if (expanded) 180f else 0f, tween(Durations.SLOW, easing = Motion.Emphasized), label = "chevron")
     Box(modifier) {
-        Field(stringResource(R.string.home_cabin), Modifier.fillMaxWidth(), onClick = { onEvent(HomeEvent.OpenCabinMenu) }) {
+        Field(stringResource(R.string.home_cabin), Modifier.fillMaxSize(), onClick = { onEvent(HomeEvent.OpenCabinMenu) }) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(cabin.label, style = SkypassTheme.typography.label, color = colors.ink, modifier = Modifier.weight(1f), maxLines = 1)
                 Icon(
@@ -166,7 +167,7 @@ internal fun TakeoffSearchButton(
                 .matchParentSize()
                 .pressScale(interaction)
                 .clip(Shapes.button)
-                .background(if (enabled) colors.ink else colors.borderStrong)
+                .background(if (enabled) colors.accent else colors.border)
                 .clickable(
                     interactionSource = interaction,
                     indication = null,
@@ -209,7 +210,7 @@ internal fun TakeoffSearchButton(
                 Icon(
                     SkypassIcons.Search,
                     contentDescription = null,
-                    tint = colors.onInk,
+                    tint = colors.onAccent,
                     modifier = Modifier.size(19.dp).graphicsLayer {
                         alpha = 1f - m
                         val s = 1f - 0.5f * m
@@ -222,7 +223,7 @@ internal fun TakeoffSearchButton(
                 Icon(
                     SkypassIcons.Plane,
                     contentDescription = null,
-                    tint = colors.onInk,
+                    tint = colors.onAccent,
                     modifier = Modifier
                         .size(20.dp)
                         .drawBehind {
@@ -231,7 +232,7 @@ internal fun TakeoffSearchButton(
                                 // Drawn before the plane's transform, so (0,0) is where it started.
                                 val origin = Offset(size.width / 2, size.height / 2)
                                 drawLine(
-                                    color = colors.onInk.copy(alpha = 0.55f * (1f - f * 0.6f)),
+                                    color = colors.onAccent.copy(alpha = 0.55f * (1f - f * 0.6f)),
                                     start = origin,
                                     end = origin + Offset(runway * f, -climb * f * f),
                                     strokeWidth = 2.dp.toPx(),
@@ -256,7 +257,7 @@ internal fun TakeoffSearchButton(
             Text(
                 text,
                 style = SkypassTheme.typography.label,
-                color = colors.onInk,
+                color = colors.onAccent,
                 modifier = Modifier.graphicsLayer {
                     alpha = (1f - fly.value * 1.6f).coerceIn(0f, 1f)
                     translationX = 18.dp.toPx() * fly.value

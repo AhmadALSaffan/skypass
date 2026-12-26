@@ -10,14 +10,15 @@ import com.skypass.core.model.ReservationStatus
 import com.skypass.core.testing.FakeMyTripsRepository
 import com.skypass.core.testing.MainDispatcherExtension
 import com.skypass.core.testing.TestTrips
-import kotlinx.coroutines.test.runTest
-import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertNull
-import org.junit.jupiter.api.Test
-import org.junit.jupiter.api.extension.RegisterExtension
 import java.time.Clock
 import java.time.Instant
 import java.time.ZoneId
+import kotlinx.coroutines.test.runTest
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertNull
+import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.extension.RegisterExtension
 
 class TripsViewModelTest {
 
@@ -109,5 +110,31 @@ class TripsViewModelTest {
         repo.failure = null
         vm.onEvent(TripsEvent.Retry)
         assertNull(vm.uiState.value.error)
+    }
+
+    @Test
+    fun `one list failing says so, and a later failure keeps what was loaded`() {
+        repo.staysFailure = AppError.Network
+        val vm = viewModel()
+        assertEquals(AppError.Network, vm.uiState.value.trips!!.stays.error)
+        assertEquals(1, vm.uiState.value.trips!!.flights.upcoming.size)
+
+        repo.staysFailure = null
+        vm.onEvent(TripsEvent.Retry)
+        repo.staysFailure = AppError.Network
+        vm.onEvent(TripsEvent.Retry)
+        assertEquals(listOf("SKHK7M"), vm.uiState.value.trips!!.stays.upcoming.map { it.reference })
+    }
+
+    @Test
+    fun `a cancelled stay shows as cancelled even when the lists can't be refreshed`() {
+        val vm = viewModel()
+        vm.onEvent(TripsEvent.OpenStay(TestTrips.STAY))
+        vm.onEvent(TripsEvent.AskCancel)
+        repo.failure = AppError.Network
+        vm.onEvent(TripsEvent.ConfirmCancel)
+        assertNull(vm.uiState.value.error)
+        assertEquals(ReservationStatus.Cancelled, (vm.uiState.value.open as OpenBooking.Stay).booking.status)
+        assertTrue(vm.uiState.value.trips!!.stays.upcoming.isEmpty())
     }
 }

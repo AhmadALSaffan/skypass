@@ -1,10 +1,30 @@
 package com.skypass.feature.explore
 
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.animation.core.tween
+import com.skypass.core.designsystem.component.BoardPanel
+import com.skypass.core.designsystem.component.DashedRoute
+import com.skypass.core.designsystem.component.FlapText
+import com.skypass.core.designsystem.component.PhotoTag
+import com.skypass.core.designsystem.component.panel
+import com.skypass.core.designsystem.component.photoScrim
+import com.skypass.core.designsystem.component.scrollParallax
+import com.skypass.core.designsystem.theme.DarkStatusBar
+import com.skypass.core.designsystem.theme.draw
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.shrinkVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.ui.graphics.RectangleShape
+import androidx.compose.ui.text.style.TextOverflow
+import com.skypass.core.designsystem.theme.LocalBottomBarInset
+import com.skypass.core.designsystem.theme.photoSettle
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.interaction.collectIsPressedAsState
+import com.skypass.core.designsystem.theme.shimmer
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -51,7 +71,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.layout
@@ -62,15 +81,11 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.SpanStyle
-import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.compose.AsyncImage
@@ -83,7 +98,6 @@ import com.skypass.core.designsystem.component.Eyebrow
 import com.skypass.core.designsystem.component.HeartButton
 import com.skypass.core.designsystem.component.FilterChip
 import com.skypass.core.designsystem.component.SkypassTextButton
-import com.skypass.core.designsystem.component.StatusPill
 import com.skypass.core.designsystem.component.stripes
 import com.skypass.core.designsystem.icon.SkypassIcons
 import com.skypass.core.designsystem.theme.Shapes
@@ -94,8 +108,6 @@ import com.skypass.core.model.Airport
 import com.skypass.core.model.Deal
 import com.skypass.core.model.Destination
 import com.skypass.core.model.ExploreCategory
-import java.text.NumberFormat
-import java.util.Locale
 
 /** In the traveller's currency (Settings), from US dollars. */
 @androidx.compose.runtime.Composable
@@ -122,6 +134,10 @@ fun ExploreRoute(
             }
         }
     }
+    LifecycleResumeEffect(viewModel) {
+        viewModel.onEvent(ExploreEvent.Refresh)
+        onPauseOrDispose { }
+    }
     ExploreScreen(state, viewModel::onEvent)
 }
 
@@ -131,44 +147,48 @@ fun ExploreScreen(state: ExploreUiState, onEvent: (ExploreEvent) -> Unit, modifi
     val top = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
     val gridState = rememberLazyGridState()
     val focus = LocalFocusManager.current
+    DarkStatusBar(true)
 
     LazyVerticalGrid(
         columns = GridCells.Fixed(2),
         state = gridState,
         modifier = modifier.fillMaxSize().background(colors.bg),
-        contentPadding = PaddingValues(start = Gutter, end = Gutter, top = top + 14.dp, bottom = 28.dp),
+        contentPadding = PaddingValues(start = Gutter, end = Gutter, top = top, bottom = LocalBottomBarInset.current + 20.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
-        fullWidth("title") {
-            Row(Modifier.reveal(0), verticalAlignment = Alignment.Bottom) {
-                Text(
-                    stringResource(R.string.explore_title),
-                    style = SkypassTheme.typography.headline,
-                    color = colors.ink,
-                    modifier = Modifier.weight(1f).semantics { heading() },
+        fullWidth("board") {
+            BoardPanel(Modifier.bleed(Gutter)) {
+                Row(Modifier.reveal(0), verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        stringResource(R.string.explore_headline),
+                        style = SkypassTheme.typography.display,
+                        color = colors.onBoard,
+                        modifier = Modifier.weight(1f).semantics { heading() },
+                    )
+                    state.origin?.let {
+                        Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Eyebrow(stringResource(R.string.explore_from), color = colors.onBoard2)
+                            FlapText(it.code, tile = colors.boardRaised)
+                        }
+                    }
+                }
+                SearchField(
+                    query = state.query,
+                    onQueryChange = { onEvent(ExploreEvent.QueryChanged(it)) },
+                    onClear = { onEvent(ExploreEvent.ClearQuery) },
+                    onDone = { focus.clearFocus() },
+                    modifier = Modifier.reveal(1),
                 )
-                state.origin?.let {
-                    Eyebrow(stringResource(R.string.explore_from_origin, it.code), modifier = Modifier.padding(bottom = 6.dp))
+                AnimatedVisibility(!state.isSearching, enter = expandVertically() + fadeIn(), exit = shrinkVertically() + fadeOut()) {
+                    Signs(onEvent, Modifier.reveal(2))
                 }
             }
         }
-        fullWidth("search") {
-            SearchField(
-                query = state.query,
-                onQueryChange = { onEvent(ExploreEvent.QueryChanged(it)) },
-                onClear = { onEvent(ExploreEvent.ClearQuery) },
-                onDone = { focus.clearFocus() },
-                modifier = Modifier.reveal(1),
-            )
-        }
         if (!state.isSearching) {
-            fullWidth("services") {
-                ServiceTiles(onEvent, Modifier.reveal(2))
-            }
             state.deal?.let { deal ->
                 fullWidth("deal") {
-                    DealCard(deal, onClick = { onEvent(ExploreEvent.DealTapped) }, modifier = Modifier.reveal(3).animateItem())
+                    DealCard(deal, onClick = { onEvent(ExploreEvent.DealTapped) }, modifier = Modifier.padding(top = 6.dp).reveal(3).animateItem())
                 }
             }
         }
@@ -186,9 +206,15 @@ fun ExploreScreen(state: ExploreUiState, onEvent: (ExploreEvent) -> Unit, modifi
                         AirportRow(airport, onClick = { onEvent(ExploreEvent.AirportTapped(airport)) }, modifier = Modifier.animateItem())
                     }
                 }
-                itemsIndexed(state.destinations) { index, destination ->
+                items(
+                    state.destinations.size,
+                    key = { state.destinations[it].id },
+                    span = { GridItemSpan(if (state.destinations.isWide(it)) maxLineSpan else 1) },
+                ) { index ->
+                    val destination = state.destinations[index]
                     DestinationTile(
                         destination,
+                        wide = state.destinations.isWide(index),
                         saved = destination.id in state.savedIds,
                         onToggleSaved = { onEvent(ExploreEvent.ToggleSaved(destination)) },
                         onClick = { onEvent(ExploreEvent.DestinationTapped(destination)) },
@@ -206,8 +232,8 @@ private val Gutter = 20.dp
 private fun LazyGridScope.fullWidth(key: String, content: @Composable LazyGridItemScope.() -> Unit) =
     item(key = key, span = { GridItemSpan(maxLineSpan) }) { content() }
 
-private fun LazyGridScope.itemsIndexed(list: List<Destination>, content: @Composable LazyGridItemScope.(Int, Destination) -> Unit) =
-    items(list.size, key = { list[it].id }) { content(it, list[it]) }
+/** One full-width photo, then two pairs. The last photo widens too when it would sit next to a gap. */
+private fun List<Destination>.isWide(index: Int): Boolean = index % 5 == 0 || (index == lastIndex && index % 5 % 2 == 1)
 
 /** Lets a row run edge to edge past the grid's gutters (the chips scroll under the screen edge). */
 private fun Modifier.bleed(horizontal: Dp): Modifier = layout { measurable, constraints ->
@@ -236,20 +262,20 @@ private fun SearchField(
         modifier
             .fillMaxWidth()
             .height(52.dp)
-            .background(colors.surface, Shapes.field)
+            .background(colors.boardRaised, Shapes.field)
             .padding(start = 16.dp, end = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        Icon(SkypassIcons.Search, contentDescription = null, tint = colors.text2, modifier = Modifier.size(18.dp))
+        Icon(SkypassIcons.Search, contentDescription = null, tint = colors.onBoard2, modifier = Modifier.size(18.dp))
         Box(Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
-            if (query.isEmpty()) Text(hint, style = SkypassTheme.typography.labelMd.copy(fontWeight = FontWeight.Normal), color = colors.text2)
+            if (query.isEmpty()) Text(hint, style = SkypassTheme.typography.labelMd.copy(fontWeight = FontWeight.Normal), color = colors.onBoard2)
             BasicTextField(
                 value = query,
                 onValueChange = onQueryChange,
                 singleLine = true,
-                textStyle = SkypassTheme.typography.labelMd.copy(color = colors.ink),
-                cursorBrush = SolidColor(colors.brand),
+                textStyle = SkypassTheme.typography.labelMd.copy(color = colors.onBoard),
+                cursorBrush = SolidColor(colors.accent),
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
                 keyboardActions = KeyboardActions(onSearch = { onDone() }),
                 modifier = Modifier.fillMaxWidth().semantics { contentDescription = hint },
@@ -263,7 +289,7 @@ private fun SearchField(
                     .clickable(role = Role.Button, onClick = onClear),
                 contentAlignment = Alignment.Center,
             ) {
-                Icon(SkypassIcons.Close, contentDescription = stringResource(R.string.explore_clear_search), tint = colors.text2, modifier = Modifier.size(16.dp))
+                Icon(SkypassIcons.Close, contentDescription = stringResource(R.string.explore_clear_search), tint = colors.onBoard2, modifier = Modifier.size(16.dp))
             }
         }
     }
@@ -284,9 +310,7 @@ private fun AirportRow(airport: Airport, onClick: () -> Unit, modifier: Modifier
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Box(Modifier.size(40.dp).background(colors.sky, Shapes.tile), contentAlignment = Alignment.Center) {
-            Text(airport.code, style = SkypassTheme.typography.monoSm, color = colors.onPastel)
-        }
+        FlapText(airport.code, style = SkypassTheme.typography.title)
         Column(Modifier.weight(1f)) {
             Text(stringResource(R.string.explore_fly_to, airport.city), style = SkypassTheme.typography.labelMd.copy(fontWeight = FontWeight.Bold), color = colors.ink)
             Text("${airport.name} · ${airport.country}", style = SkypassTheme.typography.caption, color = colors.text2, maxLines = 1)
@@ -299,51 +323,51 @@ private fun AirportRow(airport: Airport, onClick: () -> Unit, modifier: Modifier
 // Service tiles and deal
 // ---------------------------------------------------------------------------------------------
 
+/** Three airport signs: a yellow pictogram and where it leads. */
 @Composable
-private fun ServiceTiles(onEvent: (ExploreEvent) -> Unit, modifier: Modifier = Modifier) {
-    val colors = SkypassTheme.colors
-    Row(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        ServiceTile(stringResource(R.string.explore_flights), SkypassIcons.Plane, colors.mint, iconRotation = 45f, Modifier.weight(1f)) {
-            onEvent(ExploreEvent.FlightsTapped)
-        }
-        ServiceTile(stringResource(R.string.explore_hotels), SkypassIcons.Bed, colors.lavender, iconRotation = 0f, Modifier.weight(1f)) {
-            onEvent(ExploreEvent.HotelsTapped)
-        }
-        ServiceTile(stringResource(R.string.explore_cars), SkypassIcons.Car, colors.peach, iconRotation = 0f, Modifier.weight(1f)) {
-            onEvent(ExploreEvent.CarsTapped)
-        }
+private fun Signs(onEvent: (ExploreEvent) -> Unit, modifier: Modifier = Modifier) {
+    Row(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Sign(stringResource(R.string.explore_flights), SkypassIcons.Plane, 45f, Modifier.weight(1f)) { onEvent(ExploreEvent.FlightsTapped) }
+        Sign(stringResource(R.string.explore_hotels), SkypassIcons.Bed, 0f, Modifier.weight(1f)) { onEvent(ExploreEvent.HotelsTapped) }
+        Sign(stringResource(R.string.explore_cars), SkypassIcons.Car, 0f, Modifier.weight(1f)) { onEvent(ExploreEvent.CarsTapped) }
     }
 }
 
 @Composable
-private fun ServiceTile(
-    label: String,
-    icon: ImageVector,
-    container: Color,
-    iconRotation: Float,
-    modifier: Modifier = Modifier,
-    onClick: () -> Unit,
-) {
+private fun Sign(label: String, icon: ImageVector, iconRotation: Float, modifier: Modifier = Modifier, onClick: () -> Unit) {
+    val colors = SkypassTheme.colors
     val interaction = remember { MutableInteractionSource() }
-    Box(
+    val pressed by interaction.collectIsPressedAsState()
+    // The icon sets off under the finger and rolls back.
+    val move by animateFloatAsState(if (pressed) 1f else 0f, spring(dampingRatio = 0.5f, stiffness = Spring.StiffnessMediumLow), label = "signIcon")
+    Column(
         modifier
             .pressScale(interaction, pressed = 0.94f)
-            .height(92.dp)
             .clip(Shapes.card)
-            .background(container)
+            .background(colors.boardRaised)
             .clickable(interaction, null, role = Role.Button, onClick = onClick)
-            .padding(14.dp),
+            .padding(10.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Text(label, style = SkypassTheme.typography.labelSm, color = SkypassTheme.colors.onPastel)
-        Icon(
-            icon,
-            contentDescription = null,
-            tint = SkypassTheme.colors.onPastel,
-            modifier = Modifier.align(Alignment.BottomEnd).size(26.dp).rotate(iconRotation),
-        )
+        Box(Modifier.size(38.dp).background(colors.accent, Shapes.tile), contentAlignment = Alignment.Center) {
+            Icon(
+                icon,
+                contentDescription = null,
+                tint = colors.onAccent,
+                modifier = Modifier
+                    .graphicsLayer {
+                        translationX = 5.dp.toPx() * move
+                        translationY = if (iconRotation != 0f) -5.dp.toPx() * move else 0f
+                    }
+                    .size(22.dp)
+                    .rotate(iconRotation),
+            )
+        }
+        Text(label, style = SkypassTheme.typography.labelSm, color = colors.onBoard, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
 
+/** The deal: its photo, with the route on a departure board along the bottom. */
 @Composable
 private fun DealCard(deal: Deal, onClick: () -> Unit, modifier: Modifier = Modifier) {
     val colors = SkypassTheme.colors
@@ -355,43 +379,42 @@ private fun DealCard(deal: Deal, onClick: () -> Unit, modifier: Modifier = Modif
     }
     val from = stringResource(R.string.explore_from)
     val price = usd(deal.fromPriceUsd)
+    var drawn by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) { drawn = true }
     Column(
         modifier
             .pressScale(interaction, pressed = 0.98f)
             .fillMaxWidth()
             .clip(Shapes.hero)
-            .background(colors.surface)
+            .background(colors.panel)
             .clickable(interaction, null, role = Role.Button, onClick = onClick)
             .clearAndSetSemantics { contentDescription = "${deal.title}. $route, $from $price" },
     ) {
         var photoShown by remember { mutableStateOf(false) }
-        Box(Modifier.fillMaxWidth().height(140.dp).then(if (photoShown) Modifier else Modifier.stripes(Color(deal.tone)))) {
-            deal.imageUrl?.let { Photo(it, Modifier.matchParentSize(), onLoaded = { photoShown = true }) }
-            StatusPill(
-                stringResource(R.string.explore_deal),
-                modifier = Modifier.align(Alignment.TopEnd).padding(12.dp),
-                container = Color(0xFF1C2550),
-                content = Color.White,
-            )
-        }
-        Column(Modifier.padding(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            if (deal.airlineCode == "NZ") {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    AnzWordmark(height = 10.dp, tint = colors.ink)
-                    AnzKoru(size = 16.dp, tint = colors.ink)
+        Box(Modifier.fillMaxWidth().height(210.dp).clip(RectangleShape).then(if (photoShown) Modifier else Modifier.stripes(Color(deal.tone)))) {
+            deal.imageUrl?.let { Photo(it, Modifier.matchParentSize().photoScrim(), onLoaded = { photoShown = true }) }
+            PhotoTag(stringResource(R.string.explore_deal), Modifier.align(Alignment.TopStart).padding(12.dp))
+            Column(Modifier.align(Alignment.BottomStart).padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (deal.airlineCode == "NZ") {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        AnzWordmark(height = 10.dp, tint = Color.White)
+                        AnzKoru(size = 16.dp, tint = Color.White)
+                    }
                 }
+                Text(deal.title, style = SkypassTheme.typography.figure, color = if (photoShown) Color.White else colors.onPastel)
             }
-            Text(deal.title, style = SkypassTheme.typography.titleLg, color = colors.ink)
-            Row(verticalAlignment = Alignment.Bottom) {
-                Text(route, style = SkypassTheme.typography.bodySm, color = colors.text2, modifier = Modifier.weight(1f))
-                Text(
-                    buildAnnotatedString {
-                        append("$from ")
-                        withStyle(SpanStyle(fontSize = 17.sp, fontWeight = FontWeight.ExtraBold, color = colors.ink)) { append(usd(deal.fromPriceUsd)) }
-                    },
-                    style = SkypassTheme.typography.bodySm,
-                    color = colors.text2,
-                )
+        }
+        Row(
+            Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            FlapText(deal.originCode, style = SkypassTheme.typography.figureSm, tile = colors.boardRaised)
+            DashedRoute(Modifier.weight(1f), color = colors.onBoard, dashColor = colors.onBoard2, progress = draw(drawn, 900), planeBackground = colors.panel)
+            FlapText(deal.destinationCode, style = SkypassTheme.typography.figureSm, tile = colors.boardRaised)
+            Column(Modifier.padding(start = 6.dp), horizontalAlignment = Alignment.End) {
+                Text(from, style = SkypassTheme.typography.caption, color = colors.onBoard2)
+                Text(price, style = SkypassTheme.typography.figureSm, color = colors.onBoard)
             }
         }
     }
@@ -414,9 +437,11 @@ private fun CategoryChips(selected: ExploreCategory, onSelect: (ExploreCategory)
     }
 }
 
+/** A photo with the place, its airport code and the fare printed on it. */
 @Composable
 private fun DestinationTile(
     destination: Destination,
+    wide: Boolean,
     saved: Boolean,
     onToggleSaved: () -> Unit,
     onClick: () -> Unit,
@@ -426,39 +451,54 @@ private fun DestinationTile(
     val interaction = remember { MutableInteractionSource() }
     val price = usd(destination.fromPriceUsd)
     val subtitle = stringResource(R.string.explore_country_price, destination.country, price)
+    var photoShown by remember { mutableStateOf(false) }
     Box(modifier) {
-    Column(
-        Modifier
-            .pressScale(interaction)
-            .clickable(interaction, null, role = Role.Button, onClick = onClick)
-            .clearAndSetSemantics { contentDescription = "${destination.city}, $subtitle" },
-        verticalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        var photoShown by remember { mutableStateOf(false) }
         Box(
             Modifier
+                .pressScale(interaction)
                 .fillMaxWidth()
-                .height(130.dp)
+                .height(if (wide) 190.dp else 216.dp)
                 .clip(Shapes.card)
-                .then(if (photoShown) Modifier else Modifier.stripes(Color(destination.tone))),
+                .then(if (photoShown) Modifier else Modifier.stripes(Color(destination.tone)))
+                .clickable(interaction, null, role = Role.Button, onClick = onClick)
+                .clearAndSetSemantics { contentDescription = "${destination.city}, $subtitle" },
         ) {
-            val photo = destination.imageUrl
-            if (photo != null) {
-                Photo(photo, Modifier.matchParentSize(), onLoaded = { photoShown = true })
-            } else {
-                Text(
-                    stringResource(R.string.explore_photo),
-                    modifier = Modifier.padding(start = 12.dp, top = 10.dp),
-                    style = SkypassTheme.typography.monoSm.copy(fontSize = 10.sp),
-                    color = colors.onPastel2,
-                )
+            destination.imageUrl?.let { Photo(it, Modifier.matchParentSize().photoScrim(), onLoaded = { photoShown = true }) }
+            val ink = if (photoShown) Color.White else colors.onPastel
+            FlapText(
+                destination.airportCode,
+                Modifier.padding(12.dp),
+                style = SkypassTheme.typography.title,
+                color = colors.accent,
+                tile = Color(0xFF101114),
+            )
+            Row(
+                Modifier.align(Alignment.BottomStart).fillMaxWidth().padding(12.dp),
+                verticalAlignment = Alignment.Bottom,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Column(Modifier.weight(1f)) {
+                    Text(
+                        destination.city,
+                        style = if (wide) SkypassTheme.typography.figure else SkypassTheme.typography.title,
+                        color = ink,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    Text(destination.country, style = SkypassTheme.typography.caption, color = ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    if (!wide) {
+                        Text(
+                            stringResource(R.string.explore_from_price, price),
+                            style = SkypassTheme.typography.labelSm,
+                            color = if (photoShown) colors.accent else ink,
+                            maxLines = 1,
+                            modifier = Modifier.padding(top = 2.dp),
+                        )
+                    }
+                }
+                if (wide) PhotoTag(stringResource(R.string.explore_from_price, price))
             }
         }
-        Column(Modifier.padding(horizontal = 2.dp), verticalArrangement = Arrangement.spacedBy(1.dp)) {
-            Text(destination.city, style = SkypassTheme.typography.labelMd.copy(fontWeight = FontWeight.Bold), color = colors.ink, maxLines = 1)
-            Text(subtitle, style = SkypassTheme.typography.caption, color = colors.text2, maxLines = 1)
-        }
-    }
         // Outside the tile's merged semantics, so TalkBack reads it as its own button.
         HeartButton(
             saved = saved,
@@ -473,28 +513,26 @@ private fun DestinationTile(
 
 @Composable
 private fun Photo(url: String, modifier: Modifier = Modifier, onLoaded: () -> Unit = {}) {
+    var loaded by remember { mutableStateOf(false) }
     AsyncImage(
-        onSuccess = { onLoaded() },
+        onSuccess = {
+            loaded = true
+            onLoaded()
+        },
         model = ImageRequest.Builder(LocalPlatformContext.current).data(url).crossfade(true).build(),
         contentDescription = null,
         contentScale = ContentScale.Crop,
-        modifier = modifier,
+        modifier = modifier.scrollParallax().photoSettle(loaded),
     )
 }
 
-/** Striped pastel tiles that breathe while the grid loads. */
+/** Striped pastel tiles with light crossing them while the grid loads. */
 @Composable
 private fun SkeletonTile(index: Int) {
     val colors = SkypassTheme.colors
     val tones = listOf(colors.mint, colors.butter, colors.sky, colors.peach)
-    val pulse by rememberInfiniteTransition(label = "skeleton").animateFloat(
-        initialValue = 0.55f,
-        targetValue = 1f,
-        animationSpec = infiniteRepeatable(tween(900, delayMillis = index * 120), RepeatMode.Reverse),
-        label = "pulse",
-    )
-    Column(Modifier.graphicsLayer { alpha = pulse }, verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Box(Modifier.fillMaxWidth().height(130.dp).clip(Shapes.card).stripes(tones[index % tones.size]))
+    Column(Modifier.shimmer(index), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Box(Modifier.fillMaxWidth().height(196.dp).clip(Shapes.card).stripes(tones[index % tones.size]))
         Box(Modifier.width(90.dp).height(12.dp).background(colors.border, Shapes.xs))
         Box(Modifier.width(120.dp).height(10.dp).background(colors.borderSoft, Shapes.xs))
     }

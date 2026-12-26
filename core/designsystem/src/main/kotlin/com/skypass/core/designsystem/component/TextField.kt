@@ -31,7 +31,7 @@ import com.skypass.core.designsystem.theme.Shapes
 import com.skypass.core.designsystem.theme.SkypassTheme
 
 /**
- * Board-style input: DM Mono label above a 52dp white field. The border turns navy while focused
+ * Board-style input: Archivo Narrow label above a 52dp white field. The border turns ink while focused
  * and red with a message when [error] is set.
  */
 @Composable

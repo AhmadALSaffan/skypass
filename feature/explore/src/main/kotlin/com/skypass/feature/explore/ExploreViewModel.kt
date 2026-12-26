@@ -58,6 +58,8 @@ sealed interface ExploreEvent {
     data object HotelsTapped : ExploreEvent
     data object CarsTapped : ExploreEvent
     data object Retry : ExploreEvent
+    /** Back on the tab: the home airport may have changed in Settings. */
+    data object Refresh : ExploreEvent
 }
 
 sealed interface ExploreEffect {
@@ -126,6 +128,7 @@ class ExploreViewModel @Inject constructor(
             ExploreEvent.HotelsTapped -> send(ExploreEffect.OpenHotels)
             ExploreEvent.CarsTapped -> send(ExploreEffect.OpenCars)
             ExploreEvent.Retry -> load()
+            ExploreEvent.Refresh -> refreshOrigin()
         }
     }
 
@@ -147,6 +150,14 @@ class ExploreViewModel @Inject constructor(
                     refilter()
                 }
             }
+        }
+    }
+
+    private fun refreshOrigin() {
+        if (_uiState.value.loading || airports.isEmpty()) return
+        viewModelScope.launch {
+            val origin = resolveOrigin(airports)
+            if (origin?.code != _uiState.value.origin?.code) load()
         }
     }
 

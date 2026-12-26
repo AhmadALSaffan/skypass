@@ -64,7 +64,7 @@ fun PaymentLogo(
             .clip(shape)
             // The Amex logo is its own blue box; it fills the tile instead of floating on white.
             .background(if (amex) Color(0xFF016FD0) else Color.White)
-            .border(1.dp, Color(0x1F1C2550), shape),
+            .border(1.dp, Color(0x1F101114), shape),
         contentAlignment = Alignment.Center,
     ) {
         Image(

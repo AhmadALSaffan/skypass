@@ -3,12 +3,12 @@ package com.skypass.feature.home
 import app.cash.turbine.test
 import com.skypass.core.domain.usecase.ConsumeSearchIntentUseCase
 import com.skypass.core.domain.usecase.CreateDefaultSearchUseCase
-import com.skypass.core.domain.usecase.ObserveSearchIntentUseCase
 import com.skypass.core.domain.usecase.FindNearestAirportUseCase
 import com.skypass.core.domain.usecase.GetAirportsUseCase
 import com.skypass.core.domain.usecase.GetPopularDestinationsUseCase
 import com.skypass.core.domain.usecase.GetProfileUseCase
 import com.skypass.core.domain.usecase.GreetingUseCase
+import com.skypass.core.domain.usecase.ObserveSearchIntentUseCase
 import com.skypass.core.domain.usecase.ObserveSessionUseCase
 import com.skypass.core.domain.usecase.ObserveUpcomingTripUseCase
 import com.skypass.core.domain.usecase.SearchAirportsUseCase
@@ -28,6 +28,11 @@ import com.skypass.core.testing.FakeSearchIntentRepository
 import com.skypass.core.testing.FakeTripRepository
 import com.skypass.core.testing.MainDispatcherExtension
 import com.skypass.core.testing.TestAirports
+import com.skypass.core.testing.TestTrips
+import java.time.Clock
+import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneId
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
@@ -35,10 +40,6 @@ import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.extension.RegisterExtension
-import java.time.Clock
-import java.time.Instant
-import java.time.LocalDate
-import java.time.ZoneId
 
 class HomeViewModelTest {
 
@@ -232,5 +233,29 @@ class HomeViewModelTest {
             assertEquals("LAX", vm.uiState.value.search?.from?.code)
             assertEquals("AKL", vm.uiState.value.search?.to?.code)
         }
+    }
+
+    @Test
+    fun `coming back picks up a trip booked meanwhile`() {
+        val vm = viewModel()
+        trips.emit(null)
+        trips.emit(TestTrips.FLIGHT.trip)
+        vm.onEvent(HomeEvent.Refresh)
+        assertEquals("SKP7Q2", vm.uiState.value.trip?.pnr)
+    }
+
+    @Test
+    fun `a single airport doesn't crash Home`() {
+        airports.result = Outcome.Success(listOf(TestAirports.JFK))
+        val vm = viewModel()
+        assertNull(vm.uiState.value.search)
+        assertTrue(vm.uiState.value.loadFailed)
+    }
+
+    @Test
+    fun `offline, the traveller is still greeted by name`() {
+        airports.result = Outcome.Failure(AppError.Network)
+        assertEquals("Tina Anderson", viewModel().uiState.value.travellerName)
+        assertEquals("TA", viewModel().uiState.value.initials)
     }
 }

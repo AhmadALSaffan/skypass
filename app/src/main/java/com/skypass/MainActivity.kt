@@ -1,5 +1,7 @@
 package com.skypass
 
+import com.skypass.core.designsystem.theme.LocalDarkStatusBar
+import androidx.compose.runtime.mutableIntStateOf
 import android.os.Bundle
 import android.os.SystemClock
 import androidx.activity.compose.setContent
@@ -48,15 +50,19 @@ class MainActivity : FragmentActivity() {
             }
             // Status and navigation bar icons follow the app's theme, not only the phone's.
             val view = LocalView.current
+            val darkStatusBar = remember { mutableIntStateOf(0) }
+            // Read here, not in the SideEffect, so a change recomposes and runs it again.
+            val lightStatusIcons = dark || darkStatusBar.intValue > 0
             SideEffect {
                 WindowCompat.getInsetsController(window, view).apply {
-                    isAppearanceLightStatusBars = !dark
+                    isAppearanceLightStatusBars = !lightStatusIcons
                     isAppearanceLightNavigationBars = !dark
                 }
             }
             CompositionLocalProvider(
                 LocalCurrency provides (settings?.account?.currency ?: com.skypass.core.model.DisplayCurrency.USD),
                 LocalUserVerifier provides remember { verifier },
+                LocalDarkStatusBar provides darkStatusBar,
             ) {
                 SkypassTheme(darkTheme = dark) {
                     // The takeoff overlay sits above every screen so the search plane can fly over transitions.

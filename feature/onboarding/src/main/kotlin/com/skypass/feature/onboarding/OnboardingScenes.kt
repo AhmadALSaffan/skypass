@@ -30,7 +30,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.util.lerp
 import com.skypass.core.designsystem.icon.SkypassIcons
-import com.skypass.core.designsystem.theme.JakartaSans
+import com.skypass.core.designsystem.theme.Archivo
 import com.skypass.core.designsystem.theme.Shapes
 import com.skypass.core.designsystem.theme.SkypassTheme
 import com.skypass.core.designsystem.theme.SoftShadow
@@ -260,7 +260,7 @@ internal fun ResultScene(
 // ---------------------------------------------------------------------------------------------
 // 03 · Your trips stay in your pocket — LHR → JFK on peach.
 // The pass slides into a phone, an "Available offline" chip pops, then a live gate alert drops
-// in and the gate on the pass flips from B22 to B24 with a teal flash.
+// in and the gate on the pass flips from B22 to B24 with a cobalt flash.
 // ---------------------------------------------------------------------------------------------
 
 private object S3 {
@@ -373,11 +373,11 @@ private fun Sticker(text: String, modifier: Modifier = Modifier) {
     Text(
         text = text,
         modifier = modifier
-            // Brand teal reads on the white pass, the light canvas and the dark canvas alike.
+            // Brand cobalt reads on the white pass, the light canvas and the dark canvas alike.
             .softShadow(SoftShadow.Low, RoundedCornerShape(50))
-            .background(PaperTeal, RoundedCornerShape(50))
+            .background(PaperBrand, RoundedCornerShape(50))
             .padding(horizontal = 12.dp, vertical = 6.dp),
-        style = TextStyle(fontFamily = JakartaSans, fontWeight = FontWeight.ExtraBold, fontSize = 12.sp),
+        style = TextStyle(fontFamily = Archivo, fontWeight = FontWeight.ExtraBold, fontSize = 12.sp),
         color = Color.White,
     )
 }
@@ -389,10 +389,10 @@ private fun Stamp(modifier: Modifier = Modifier) {
         modifier = modifier
             .softShadow(SoftShadow.Low, RoundedCornerShape(50))
             .background(PaperMint, RoundedCornerShape(50))
-            .border(1.5.dp, PaperTeal.copy(alpha = 0.35f), RoundedCornerShape(50))
+            .border(1.5.dp, PaperBrand.copy(alpha = 0.35f), RoundedCornerShape(50))
             .padding(horizontal = 12.dp, vertical = 6.dp),
-        style = TextStyle(fontFamily = JakartaSans, fontWeight = FontWeight.Bold, fontSize = 12.sp),
-        color = Color(0xFF0B4642),
+        style = TextStyle(fontFamily = Archivo, fontWeight = FontWeight.Bold, fontSize = 12.sp),
+        color = Color(0xFF12309E),
     )
 }
 
@@ -406,10 +406,10 @@ private fun OfflineChip(modifier: Modifier = Modifier) {
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(6.dp),
     ) {
-        Icon(SkypassIcons.CloudOff, contentDescription = null, tint = PaperTeal, modifier = Modifier.size(16.dp))
+        Icon(SkypassIcons.CloudOff, contentDescription = null, tint = PaperBrand, modifier = Modifier.size(16.dp))
         Text(
             "Available offline",
-            style = TextStyle(fontFamily = JakartaSans, fontWeight = FontWeight.Bold, fontSize = 12.sp),
+            style = TextStyle(fontFamily = Archivo, fontWeight = FontWeight.Bold, fontSize = 12.sp),
             color = PaperInk,
         )
     }
@@ -426,18 +426,18 @@ private fun GateAlert(modifier: Modifier = Modifier) {
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        Box(Modifier.size(34.dp).background(PaperTeal, CircleShape), contentAlignment = Alignment.Center) {
+        Box(Modifier.size(34.dp).background(PaperBrand, CircleShape), contentAlignment = Alignment.Center) {
             Icon(SkypassIcons.Bell, contentDescription = null, tint = Color.White, modifier = Modifier.size(17.dp))
         }
         Column(Modifier.weight(1f)) {
             Text(
                 "Gate change · NZ 2",
-                style = TextStyle(fontFamily = JakartaSans, fontWeight = FontWeight.ExtraBold, fontSize = 12.sp),
+                style = TextStyle(fontFamily = Archivo, fontWeight = FontWeight.ExtraBold, fontSize = 12.sp),
                 color = PaperInk,
             )
             Text(
                 "Now boarding at gate B24",
-                style = TextStyle(fontFamily = JakartaSans, fontSize = 11.sp),
+                style = TextStyle(fontFamily = Archivo, fontSize = 11.sp),
                 color = PaperInk2,
             )
         }

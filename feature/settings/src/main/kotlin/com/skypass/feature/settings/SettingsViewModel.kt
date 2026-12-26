@@ -1,5 +1,7 @@
 package com.skypass.feature.settings
 
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.skypass.core.domain.usecase.GetAirportsUseCase
@@ -45,6 +47,8 @@ data class SettingsUiState(
     val sheet: SettingsSheet? = null,
     /** A change the server refused (offline): the switch went back. */
     val saveFailed: Boolean = false,
+    /** The home airport list couldn't be loaded. */
+    val airportsFailed: Boolean = false,
     val signingOut: Boolean = false,
 ) {
     val isGuest: Boolean get() = session?.isGuest == true
@@ -96,6 +100,9 @@ class SettingsViewModel @Inject constructor(
 
     private var airports: List<Airport> = emptyList()
 
+    /** One change at a time: each is built on the settings the one before left behind. */
+    private val saving = Mutex()
+
     init {
         viewModelScope.launch { observeSettings().collect { s -> _uiState.update { it.copy(settings = s) } } }
         viewModelScope.launch { observeSession().collect { s -> _uiState.update { it.copy(session = s) } } }
@@ -121,7 +128,12 @@ class SettingsViewModel @Inject constructor(
             }
             SettingsEvent.OpenHomeAirport -> viewModelScope.launch {
                 if (airports.isEmpty()) airports = (getAirports() as? Outcome.Success)?.value.orEmpty()
-                _uiState.update { it.copy(sheet = SettingsSheet.HomeAirport(results = searchAirports(airports, ""))) }
+                if (airports.isEmpty()) {
+                    // Offline: an empty list would look like Skypass flies nowhere.
+                    _uiState.update { it.copy(airportsFailed = true) }
+                    return@launch
+                }
+                _uiState.update { it.copy(airportsFailed = false, sheet = SettingsSheet.HomeAirport(results = searchAirports(airports, ""))) }
             }
             is SettingsEvent.AirportQueryChanged -> _uiState.update { s ->
                 if (s.sheet is SettingsSheet.HomeAirport) s.copy(sheet = SettingsSheet.HomeAirport(event.text, searchAirports(airports, event.text))) else s
@@ -136,7 +148,7 @@ class SettingsViewModel @Inject constructor(
             SettingsEvent.OpenConnectedAccounts -> _uiState.update { it.copy(sheet = SettingsSheet.ConnectedAccounts) }
             is SettingsEvent.SetBiometricLock -> viewModelScope.launch { setBiometricLock(event.enabled) }
             SettingsEvent.DismissSheet -> _uiState.update { it.copy(sheet = null) }
-            SettingsEvent.DismissSaveFailed -> _uiState.update { it.copy(saveFailed = false) }
+            SettingsEvent.DismissSaveFailed -> _uiState.update { it.copy(saveFailed = false, airportsFailed = false) }
             SettingsEvent.SignOut -> if (_uiState.value.isGuest) _uiState.update { it.copy(sheet = SettingsSheet.ConfirmGuestSignOut) } else signOutNow()
             SettingsEvent.ConfirmSignOut -> signOutNow()
         }
@@ -144,7 +156,8 @@ class SettingsViewModel @Inject constructor(
 
     private fun saveAccount(block: suspend () -> Outcome<Unit, *>) {
         viewModelScope.launch {
-            if (block() is Outcome.Failure) _uiState.update { it.copy(saveFailed = true) }
+            val result = saving.withLock { block() }
+            _uiState.update { it.copy(saveFailed = result is Outcome.Failure) }
         }
     }
 

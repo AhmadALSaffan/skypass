@@ -57,7 +57,12 @@ class PrefillContactUseCase @Inject constructor(
 }
 
 /** One tab of My trips: what's coming up (soonest first) and what's done or cancelled (latest first). */
-data class TripSection<T>(val upcoming: List<T>, val past: List<T>) {
+data class TripSection<T>(
+    val upcoming: List<T>,
+    val past: List<T>,
+    /** This list couldn't be loaded (the others could): an empty tab then means "try again", not "none yet". */
+    val error: AppError? = null,
+) {
     val isEmpty: Boolean get() = upcoming.isEmpty() && past.isEmpty()
     val count: Int get() = upcoming.size + past.size
 }
@@ -83,20 +88,20 @@ class GetMyTripsUseCase @Inject constructor(
         val now = LocalDateTime.now(clock)
         Outcome.Success(
             MyTrips(
-                flights = split(flights.await().orEmpty(), { it.trip.departure }) { !it.trip.departure.toLocalDate().isBefore(today) },
-                stays = split(stays.await().orEmpty(), { it.checkIn.atStartOfDay() }) {
+                flights = split(flights.await(), { it.trip.departure }) { !it.trip.departure.toLocalDate().isBefore(today) },
+                stays = split(stays.await(), { it.checkIn.atStartOfDay() }) {
                     it.status == ReservationStatus.Confirmed && !it.checkOut.isBefore(today)
                 },
-                cars = split(cars.await().orEmpty(), { it.pickupAt }) {
+                cars = split(cars.await(), { it.pickupAt }) {
                     it.status == ReservationStatus.Confirmed && it.dropoffAt.isAfter(now)
                 },
             ),
         )
     }
 
-    private fun <T> split(items: List<T>, start: (T) -> LocalDateTime, isUpcoming: (T) -> Boolean): TripSection<T> {
-        val (upcoming, past) = items.partition(isUpcoming)
-        return TripSection(upcoming.sortedBy(start), past.sortedByDescending(start))
+    private fun <T> split(loaded: Outcome<List<T>, AppError>, start: (T) -> LocalDateTime, isUpcoming: (T) -> Boolean): TripSection<T> {
+        val (upcoming, past) = loaded.orEmpty().partition(isUpcoming)
+        return TripSection(upcoming.sortedBy(start), past.sortedByDescending(start), (loaded as? Outcome.Failure)?.error)
     }
 
     private fun <T> Outcome<List<T>, AppError>.orEmpty(): List<T> = (this as? Outcome.Success)?.value.orEmpty()

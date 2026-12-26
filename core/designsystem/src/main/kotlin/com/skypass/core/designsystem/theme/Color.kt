@@ -3,60 +3,65 @@ package com.skypass.core.designsystem.theme
 import androidx.compose.runtime.Immutable
 import androidx.compose.ui.graphics.Color
 
-/** Raw palette from the Skypass board. Features never use these directly — they read [SkypassColors]. */
+/**
+ * Raw palette: airport wayfinding. Ink black and white with signal yellow, and cobalt for links.
+ * Features never use these directly — they read [SkypassColors].
+ */
 internal object Palette {
-    val Ink = Color(0xFF1C2550)
-    val Teal = Color(0xFF0F5B56)
-    val TealDeep = Color(0xFF0B4642)
-    val Canvas = Color(0xFFF2F3F8)
+    val Ink = Color(0xFF101114)
+    val Signal = Color(0xFFFFC800)
+    val SignalDeep = Color(0xFFE8B200)
+    val Cobalt = Color(0xFF1B45E6)
+    val CobaltDeep = Color(0xFF12309E)
+    val Canvas = Color(0xFFF2F3F5)
     val White = Color(0xFFFFFFFF)
 
-    val Slate = Color(0xFF5B6386)
-    val SlateDeep = Color(0xFF3D4670)
-    val SlateMuted = Color(0xFF7D84A6)
+    val Slate = Color(0xFF5F636E)
+    val SlateDeep = Color(0xFF3A3D45)
+    val SlateMuted = Color(0xFF7B808C)
 
-    val Line = Color(0xFFE4E6F0)
-    val LineSoft = Color(0xFFEEF0F6)
-    val LineStrong = Color(0xFFC6CADB)
-    val Perforation = Color(0xFFD7DAE6)
+    val Line = Color(0xFFE3E5EA)
+    val LineSoft = Color(0xFFECEEF1)
+    val LineStrong = Color(0xFFC4C8D0)
+    val Perforation = Color(0xFFD9DBE0)
 
-    val Mint = Color(0xFFCDEBE6)
-    val Lavender = Color(0xFFDEDCF6)
-    val Peach = Color(0xFFF9DCD2)
-    val Butter = Color(0xFFF7EBC4)
-    val Sky = Color(0xFFCFE0F2)
-    val MintPale = Color(0xFFE6F4F1)
-    val Lilac = Color(0xFFE6E8F2)
-    val MintBorder = Color(0xFF8CCFC4)
+    // Tints. The names are the design system's roles; the hues follow the palette.
+    val Mint = Color(0xFFDDE6FF)
+    val Lavender = Color(0xFFE4E6EB)
+    val Peach = Color(0xFFFFDDD3)
+    val Butter = Color(0xFFFFEDB0)
+    val Sky = Color(0xFFD3EBF8)
+    val MintPale = Color(0xFFEDF2FF)
+    val Lilac = Color(0xFFE8EAEE)
+    val MintBorder = Color(0xFFA6BAFF)
 
-    val Alert = Color(0xFFE5533D)
-    val Danger = Color(0xFFB5462F)
+    val Alert = Color(0xFFE5383B)
+    val Danger = Color(0xFFBF2A2A)
     val Star = Color(0xFFF5B400)
-    val GoldInk = Color(0xFF6B4E00)
+    val GoldInk = Color(0xFF5C4300)
 
-    // Dark theme (derived: navy night, same teal brand lifted for contrast).
-    val Night = Color(0xFF0E1226)
-    val NightSurface = Color(0xFF181D36)
-    val NightSunken = Color(0xFF222844)
-    val NightLine = Color(0xFF2E3556)
-    val NightText = Color(0xFFEDEFF7)
-    val NightText2 = Color(0xFFA4AACA)
-    val TealBright = Color(0xFF5FC2B6)
+    val Night = Color(0xFF0B0C0F)
+    val NightSurface = Color(0xFF17181D)
+    val NightSunken = Color(0xFF212329)
+    val NightLine = Color(0xFF2C2F37)
+    val NightText = Color(0xFFF4F5F7)
+    val NightText2 = Color(0xFFA6ABB7)
+    val CobaltBright = Color(0xFF8FA8FF)
 }
 
 @Immutable
 data class SkypassColors(
     val isDark: Boolean,
-    /** Screen background (#F2F3F8). */
+    /** Screen background. */
     val bg: Color,
     /** Cards, bars, sheets. */
     val surface: Color,
     /** Tracks, stepper buttons, chips, icon tiles. */
     val surfaceSunken: Color,
-    /** Navy ink: primary text and primary buttons. */
+    /** Near-black: primary text, selected chips and tabs. */
     val ink: Color,
     val onInk: Color,
-    /** Deep teal brand: links, toggles, success, pressed buttons. */
+    /** Cobalt: links, toggles, success. */
     val brand: Color,
     val onBrand: Color,
     /** Text on mint pills ("On time", "Best value"). */
@@ -84,6 +89,15 @@ data class SkypassColors(
     val onPastel: Color,
     val onPastel2: Color,
     val scrim: Color,
+    /** Signal yellow, as on airport signs: the one main action on a screen, and what's selected. Never text on light. */
+    val accent: Color,
+    val accentPressed: Color,
+    val onAccent: Color,
+    /** The departure board: dark in both themes. */
+    val board: Color,
+    val boardRaised: Color,
+    val onBoard: Color,
+    val onBoard2: Color,
 )
 
 internal val LightSkypassColors = SkypassColors(
@@ -93,9 +107,9 @@ internal val LightSkypassColors = SkypassColors(
     surfaceSunken = Palette.Canvas,
     ink = Palette.Ink,
     onInk = Palette.White,
-    brand = Palette.Teal,
+    brand = Palette.Cobalt,
     onBrand = Palette.White,
-    brandDeep = Palette.TealDeep,
+    brandDeep = Palette.CobaltDeep,
     text2 = Palette.Slate,
     text3 = Palette.SlateDeep,
     icon2 = Palette.SlateMuted,
@@ -117,7 +131,14 @@ internal val LightSkypassColors = SkypassColors(
     goldInk = Palette.GoldInk,
     onPastel = Palette.Ink,
     onPastel2 = Palette.SlateDeep,
-    scrim = Color(0xB8141830),
+    scrim = Color(0xB80B0C0F),
+    accent = Palette.Signal,
+    accentPressed = Palette.SignalDeep,
+    onAccent = Palette.Ink,
+    board = Palette.Ink,
+    boardRaised = Color(0xFF26282E),
+    onBoard = Palette.White,
+    onBoard2 = Color(0xFFA6ABB7),
 )
 
 internal val DarkSkypassColors = LightSkypassColors.copy(
@@ -127,14 +148,15 @@ internal val DarkSkypassColors = LightSkypassColors.copy(
     surfaceSunken = Palette.NightSunken,
     ink = Palette.NightText,
     onInk = Palette.Night,
-    brand = Palette.TealBright,
+    brand = Palette.CobaltBright,
     onBrand = Palette.Night,
     text2 = Palette.NightText2,
     text3 = Palette.NightText2,
-    icon2 = Color(0xFF7D84A6),
+    icon2 = Color(0xFF7B808C),
     border = Palette.NightLine,
-    borderSoft = Color(0xFF262C4A),
-    borderStrong = Color(0xFF454D73),
-    perforation = Color(0xFF3A4166),
-    scrim = Color(0xD9050714),
+    borderSoft = Color(0xFF24262D),
+    borderStrong = Color(0xFF454954),
+    perforation = Color(0xFF3A3D46),
+    scrim = Color(0xD9000000),
+    board = Color(0xFF000000),
 )

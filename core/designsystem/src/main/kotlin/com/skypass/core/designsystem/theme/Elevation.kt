@@ -10,7 +10,7 @@ import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
 
 /**
- * The board's soft navy shadows: big blur with a negative spread so light pools under the card
+ * The board's soft ink shadows: big blur with a negative spread so light pools under the card
  * instead of outlining it (CSS `0 y blur -spread rgba(28,37,80,a)`).
  */
 enum class SoftShadow(val y: Dp, val blur: Dp, val spread: Dp, val alpha: Float, val tint: Color = ShadowInk) {
@@ -28,11 +28,11 @@ enum class SoftShadow(val y: Dp, val blur: Dp, val spread: Dp, val alpha: Float,
     Float(24.dp, 40.dp, (-20).dp, 0.45f),
     /** Dialog pass: 0 30 60 -20 / black .5 */
     Dialog(30.dp, 60.dp, (-20).dp, 0.5f, Color.Black),
-    /** App icon: 0 20 40 -18 teal .7 */
-    Brand(20.dp, 40.dp, (-18).dp, 0.7f, Color(0xFF0F5B56)),
+    /** App icon: 0 20 40 -18 cobalt .7 */
+    Brand(20.dp, 40.dp, (-18).dp, 0.7f, Color(0xFF1B45E6)),
 }
 
-private val ShadowInk = Color(0xFF1C2550)
+private val ShadowInk = Color(0xFF101114)
 
 fun Modifier.softShadow(shadow: SoftShadow, shape: Shape, enabled: Boolean = true): Modifier =
     if (!enabled) this else dropShadow(

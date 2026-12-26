@@ -42,7 +42,8 @@ data class ResultsUiState(
     val isRoundTrip: Boolean,
     val adults: Int,
     val cabin: Cabin,
-    val today: LocalDate,
+    /** Today, or for the way back the day the outbound flight lands. */
+    val earliestDate: LocalDate,
     val selectedDate: LocalDate,
     val strip: List<DayPrice> = emptyList(),
     val loading: Boolean = true,
@@ -101,7 +102,7 @@ class ResultsViewModel @Inject constructor(
             isRoundTrip = args.returnDate != null || args.leg == TripLeg.Return,
             adults = args.adults,
             cabin = args.cabin,
-            today = LocalDate.now(clock),
+            earliestDate = maxOf(LocalDate.now(clock), args.outboundArrival?.toLocalDate() ?: LocalDate.MIN),
             selectedDate = args.date,
         ),
     )
@@ -115,17 +116,21 @@ class ResultsViewModel @Inject constructor(
     private var autoExpand = true
 
     init {
-        viewModelScope.launch {
-            val strip = getPriceStrip(args.from, args.to, args.date, args.cabin)
-            if (strip is Outcome.Success) _uiState.update { it.copy(strip = strip.value) }
-        }
+        loadStrip()
         viewModelScope.launch { observeSaved().collect { ids -> _uiState.update { it.copy(savedIds = ids) } } }
         search(args.date)
     }
 
+    private fun loadStrip() {
+        viewModelScope.launch {
+            val strip = getPriceStrip(args.from, args.to, args.date, args.cabin)
+            if (strip is Outcome.Success) _uiState.update { it.copy(strip = strip.value) }
+        }
+    }
+
     fun onEvent(event: ResultsEvent) {
         when (event) {
-            is ResultsEvent.SelectDate -> if (event.date != _uiState.value.selectedDate && !event.date.isBefore(_uiState.value.today)) {
+            is ResultsEvent.SelectDate -> if (event.date != _uiState.value.selectedDate && !event.date.isBefore(_uiState.value.earliestDate)) {
                 autoExpand = true
                 search(event.date)
             }
@@ -139,7 +144,10 @@ class ResultsViewModel @Inject constructor(
             ResultsEvent.CloseFilters -> _uiState.update { it.copy(filterSheetOpen = false) }
             is ResultsEvent.UpdateFilters -> _uiState.update { it.withVisible(filters = event.filters) }
             ResultsEvent.ResetFilters -> _uiState.update { it.withVisible(filters = FlightFilters()) }
-            ResultsEvent.Retry -> search(_uiState.value.selectedDate)
+            ResultsEvent.Retry -> {
+                if (_uiState.value.strip.isEmpty()) loadStrip()
+                search(_uiState.value.selectedDate)
+            }
             is ResultsEvent.SelectFlight -> select(event.instanceId)
         }
     }
@@ -150,12 +158,14 @@ class ResultsViewModel @Inject constructor(
         searchJob = viewModelScope.launch {
             when (val result = searchFlights(args.from, args.to, date, args.cabin, args.adults)) {
                 is Outcome.Success -> _uiState.update { state ->
-                    val airlines = result.value.distinctBy { it.airlineCode }
+                    // The way back can't leave before the way out has landed.
+                    val flights = result.value.filter { f -> args.outboundArrival?.let { f.departure.isAfter(it) } ?: true }
+                    val airlines = flights.distinctBy { it.airlineCode }
                         .map { AirlineOption(it.airlineCode, it.airlineName) }
                         .sortedBy { it.name }
                     // Drop airline filters that no longer apply on this day.
                     val filters = state.filters.copy(airlines = state.filters.airlines.intersect(airlines.map { it.code }.toSet()))
-                    state.copy(loading = false, all = result.value, airlines = airlines).withVisible(filters = filters)
+                    state.copy(loading = false, all = flights, airlines = airlines).withVisible(filters = filters)
                 }
                 is Outcome.Failure -> _uiState.update { it.copy(loading = false, error = result.error, all = emptyList(), visible = emptyList()) }
             }
@@ -183,18 +193,22 @@ class ResultsViewModel @Inject constructor(
     }
 
     private fun select(instanceId: String) {
+        val arrival = _uiState.value.all.firstOrNull { it.instanceId == instanceId }?.arrival
         val effect = when (args.leg) {
             TripLeg.Outbound -> if (args.returnDate != null) {
+                // The outbound may have moved past the return date picked on Home.
+                val returnDate = maxOf(args.returnDate, arrival?.toLocalDate() ?: args.returnDate)
                 ResultsEffect.PickReturn(
                     ResultsDestination(
                         from = args.to,
                         to = args.from,
-                        date = args.returnDate.toString(),
-                        returnDate = args.returnDate.toString(),
+                        date = returnDate.toString(),
+                        returnDate = returnDate.toString(),
                         adults = args.adults,
                         cabin = args.cabin.apiValue,
                         leg = TripLeg.Return,
                         outboundInstanceId = instanceId,
+                        outboundArrival = arrival?.toString(),
                     ),
                 )
             } else {

@@ -12,6 +12,7 @@ import io.github.jan.supabase.postgrest.Postgrest
 import io.github.jan.supabase.realtime.Realtime
 import io.github.jan.supabase.storage.Storage
 import javax.inject.Singleton
+import kotlin.time.Duration.Companion.seconds
 
 @Module
 @InstallIn(SingletonComponent::class)
@@ -26,7 +27,10 @@ object SupabaseModule {
             supabaseUrl = BuildConfig.SUPABASE_URL,
             supabaseKey = BuildConfig.SUPABASE_KEY,
         ) {
-            install(Auth)
+            install(Auth) {
+                // Back online, an expired session should recover before the traveller taps Try again twice.
+                retryDelay = 3.seconds
+            }
             install(Postgrest)
             install(Realtime)
             install(Storage)

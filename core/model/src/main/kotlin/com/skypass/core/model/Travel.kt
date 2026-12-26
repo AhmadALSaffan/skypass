@@ -105,7 +105,18 @@ data class UpcomingTrip(
     val delayMinutes: Int,
     val airlineColor: Long = 0xFF1C2550,
     val airlineLogoUrl: String? = null,
-)
+    /** Local time at the destination. Null for a trip cached before the app stored it. */
+    val arrival: LocalDateTime? = null,
+) {
+    /** The day it lands, on the destination's calendar (an estimate while [arrival] is unknown). */
+    val arrivalDate: LocalDate get() = (arrival ?: departure.plusMinutes(durationMinutes.toLong())).toLocalDate()
+
+    /**
+     * Surely gone, for a trip read from the phone with no server to ask. [departure] is on the
+     * origin's clock and [now] on the phone's, so a day of slack covers the time zones between them.
+     */
+    fun hasSurelyLeft(now: LocalDateTime): Boolean = departure.plusDays(1).isBefore(now)
+}
 
 data class UserProfile(
     val id: String,

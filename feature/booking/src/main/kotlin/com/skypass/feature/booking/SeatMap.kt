@@ -175,7 +175,7 @@ private fun SeatRowItem(
     }
 }
 
-/** Small teal EXIT tab on both walls of an exit row. */
+/** Small cobalt EXIT tab on both walls of an exit row. */
 @Composable
 private fun ExitMark(exit: Boolean) {
     Box(Modifier.width(18.dp), contentAlignment = Alignment.Center) {
@@ -205,8 +205,8 @@ private fun SeatButton(
     val mine = holderInitials != null
     val upgrade = seat.type == SeatType.Premium || seat.type == SeatType.Business || seat.type == SeatType.First
     val (bg, border, text) = when {
-        mine && isActiveHolder -> Triple(colors.ink, colors.ink, colors.onInk)
-        mine -> Triple(colors.brand, colors.brand, colors.onBrand)
+        mine && isActiveHolder -> Triple(colors.accent, if (colors.isDark) colors.accent else colors.ink, colors.onAccent)
+        mine -> Triple(colors.ink, colors.ink, colors.onInk)
         seat.taken -> Triple(colors.border, colors.border, Color.Transparent)
         seat.type == SeatType.Legroom -> Triple(colors.mintPale, colors.mintBorder, colors.onPastel2)
         upgrade -> Triple(colors.lavender, colors.lavender, colors.onPastel2)
@@ -269,7 +269,7 @@ internal fun SeatLegend(showUpgrade: Boolean, modifier: Modifier = Modifier) {
             LegendItem(colors.surface, colors.borderStrong, stringResource(R.string.booking_free))
             LegendItem(colors.mintPale, colors.mintBorder, stringResource(R.string.booking_legroom))
         }
-        LegendItem(colors.ink, colors.ink, stringResource(R.string.booking_yours))
+        LegendItem(colors.accent, if (colors.isDark) colors.accent else colors.ink, stringResource(R.string.booking_yours))
         LegendItem(colors.border, colors.border, stringResource(R.string.booking_taken))
     }
 }

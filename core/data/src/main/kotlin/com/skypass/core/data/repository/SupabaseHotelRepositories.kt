@@ -13,7 +13,6 @@ import com.skypass.core.model.ReservationError
 import com.skypass.core.model.RoomType
 import com.skypass.core.model.StayDetails
 import io.github.jan.supabase.SupabaseClient
-import io.github.jan.supabase.auth.auth
 import io.github.jan.supabase.exceptions.HttpRequestException
 import io.github.jan.supabase.exceptions.RestException
 import io.github.jan.supabase.postgrest.from
@@ -25,6 +24,7 @@ import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.add
 import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonArray
+import java.io.IOException
 import java.time.LocalDate
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -49,7 +49,7 @@ internal class SupabaseHotelRepository @Inject constructor(
         details: StayDetails,
         attemptId: String,
     ): Outcome<HotelReservation, ReservationError> = try {
-        supabase.auth.awaitInitialization()
+        supabase.awaitFreshSession()
         val row = supabase.postgrest.rpc(
             "reserve_hotel",
             buildJsonObject {
@@ -71,6 +71,8 @@ internal class SupabaseHotelRepository @Inject constructor(
     } catch (e: CancellationException) {
         throw e
     } catch (e: HttpRequestException) {
+        Outcome.Failure(ReservationError.Network)
+    } catch (e: IOException) {
         Outcome.Failure(ReservationError.Network)
     } catch (e: RestException) {
         Log.w("Skypass", "Reservation refused: ${e.error}", e)

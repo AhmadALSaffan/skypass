@@ -30,6 +30,8 @@ class FakeHotelRepository(
     var failure: AppError? = null,
 ) : HotelRepository {
     var reserveError: ReservationError? = null
+    /** The room is booked but the connection drops before the answer. */
+    var loseAnswers = false
     /** attemptId → reservation, like the server's idempotency key. */
     val reservations = linkedMapOf<String, HotelReservation>()
 
@@ -52,13 +54,13 @@ class FakeHotelRepository(
         attemptId: String,
     ): Outcome<HotelReservation, ReservationError> {
         reserveError?.let { return Outcome.Failure(it) }
-        reservations[attemptId]?.let { return Outcome.Success(it) }
+        reservations[attemptId]?.let { return if (loseAnswers) Outcome.Failure(ReservationError.Network) else Outcome.Success(it) }
         val hotel = hotels.values.flatten().first { it.id == hotelId }
         val nights = ChronoUnit.DAYS.between(checkIn, checkOut).toInt()
         val nightly = (hotel.pricePerNightUsd * room.factor).roundToInt()
         return HotelReservation("SKH${reservations.size + 1}AB", nightly * nights, nights, nightly)
             .also { reservations[attemptId] = it; this.details[attemptId] = details }
-            .let { Outcome.Success(it) }
+            .let { if (loseAnswers) Outcome.Failure(ReservationError.Network) else Outcome.Success(it) }
     }
 }
 

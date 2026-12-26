@@ -1,12 +1,10 @@
 package com.skypass.feature.booking
 
+import com.skypass.core.designsystem.theme.shimmer
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import com.skypass.core.ui.PassengerSheet
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -39,9 +37,6 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
-import androidx.compose.material3.Snackbar
-import androidx.compose.material3.SnackbarHost
-import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -53,7 +48,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -79,7 +73,7 @@ import com.skypass.core.designsystem.theme.Motion
 import com.skypass.core.designsystem.theme.Shapes
 import com.skypass.core.designsystem.theme.SkypassTheme
 import com.skypass.core.designsystem.theme.SoftShadow
-import com.skypass.core.designsystem.theme.animateCountUp
+import com.skypass.core.designsystem.component.RollingText
 import com.skypass.core.designsystem.theme.reveal
 import com.skypass.core.designsystem.theme.softShadow
 import com.skypass.core.domain.usecase.BagsRule
@@ -110,23 +104,19 @@ fun BookingRoute(
     viewModel: BookingViewModel = hiltViewModel(),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
-    val snackbar = remember { SnackbarHostState() }
-    val saveFailed = stringResource(R.string.booking_save_failed)
     val proceed by rememberUpdatedState(onContinue)
     LaunchedEffect(viewModel) {
         viewModel.effects.collect { effect ->
             when (effect) {
                 is BookingEffect.OpenPayment -> proceed(effect.request)
-                BookingEffect.PassengerSaveFailed -> snackbar.showSnackbar(saveFailed)
             }
         }
     }
-    Box(Modifier.fillMaxSize()) {
-        BookingScreen(uiState, viewModel::onEvent, onBack)
-        SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter).padding(bottom = 110.dp)) {
-            Snackbar(it, containerColor = SkypassTheme.colors.ink, contentColor = SkypassTheme.colors.onInk, shape = Shapes.sm)
-        }
+    LifecycleResumeEffect(viewModel) {
+        viewModel.onEvent(BookingEvent.Refresh)
+        onPauseOrDispose { }
     }
+    BookingScreen(uiState, viewModel::onEvent, onBack)
 }
 
 @Composable
@@ -402,7 +392,7 @@ private fun Divider() {
     Box(Modifier.fillMaxWidth().height(1.dp).padding(horizontal = 16.dp).background(SkypassTheme.colors.borderSoft))
 }
 
-/** Navy pill with the active traveller's seat; the code flips when it changes. */
+/** Ink pill with the active traveller's seat; the code flips when it changes. */
 @Composable
 private fun SeatPill(seat: String?) {
     val colors = SkypassTheme.colors
@@ -417,9 +407,9 @@ private fun SeatPill(seat: String?) {
         if (code != null) {
             Text(
                 code,
-                modifier = Modifier.background(colors.ink, Shapes.pill).padding(horizontal = 12.dp, vertical = 5.dp),
+                modifier = Modifier.background(colors.accent, Shapes.xs).padding(horizontal = 12.dp, vertical = 5.dp),
                 style = SkypassTheme.typography.mono.copy(fontSize = SkypassTheme.typography.caption.fontSize),
-                color = colors.onInk,
+                color = colors.onAccent,
             )
         }
     }
@@ -468,11 +458,10 @@ private fun BagsRow(uiState: BookingUiState, onEvent: (BookingEvent) -> Unit, mo
     }
 }
 
-/** Sticky white footer: total (counts to the new amount) and Continue to payment. */
+/** Sticky white footer: total (its digits roll to the new amount) and Continue to payment. */
 @Composable
 private fun Footer(uiState: BookingUiState, onContinue: () -> Unit) {
     val colors = SkypassTheme.colors
-    val total = animateCountUp(uiState.price.totalUsd, durationMs = 450)
     Row(
         Modifier
             .fillMaxWidth()
@@ -486,7 +475,7 @@ private fun Footer(uiState: BookingUiState, onContinue: () -> Unit) {
     ) {
         Column {
             Text(stringResource(R.string.booking_total), style = SkypassTheme.typography.caption, color = colors.text2)
-            Text(if (uiState.loading) "—" else usd(total), style = SkypassTheme.typography.figure, color = colors.ink)
+            RollingText(if (uiState.loading) "—" else usd(uiState.price.totalUsd), style = SkypassTheme.typography.figure, color = colors.ink)
         }
         PrimaryButton(
             text = stringResource(R.string.booking_continue),
@@ -500,12 +489,11 @@ private fun Footer(uiState: BookingUiState, onContinue: () -> Unit) {
 
 @Composable
 private fun Loading(firstInstanceId: String?) {
-    val alpha by rememberInfiniteTransition(label = "skeleton").animateFloat(0.45f, 0.9f, infiniteRepeatable(tween(900), RepeatMode.Reverse), label = "a")
     Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
         listOf(76, 64, 300, 64).forEachIndexed { i, h ->
             // The first block is where the flight summary lands: the chosen ticket morphs into it.
             val shared = if (i == 0 && firstInstanceId != null) Modifier.sharedContainer("flight-$firstInstanceId") else Modifier
-            Box(Modifier.fillMaxWidth().height(h.dp).then(shared).graphicsLayer { this.alpha = alpha }.background(SkypassTheme.colors.surface, Shapes.card))
+            Box(Modifier.fillMaxWidth().height(h.dp).then(shared).shimmer(i).background(SkypassTheme.colors.surface, Shapes.card))
         }
     }
 }

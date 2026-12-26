@@ -1,11 +1,10 @@
 package com.skypass.feature.home
 
+import com.skypass.core.designsystem.component.FlapText
+import com.skypass.core.designsystem.theme.shimmer
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
@@ -92,7 +91,7 @@ internal fun durationLabel(minutes: Int) = "${minutes / 60}h ${minutes % 60}m"
 
 /**
  * The board's upcoming-trip ticket. Gate and status are live (Realtime); when the gate changes the
- * value flashes teal, the same beat as onboarding slide 3.
+ * value flashes cobalt, the same beat as onboarding slide 3.
  */
 @Composable
 internal fun UpcomingTripCard(trip: UpcomingTrip, modifier: Modifier = Modifier) {
@@ -161,7 +160,8 @@ internal fun UpcomingTripCard(trip: UpcomingTrip, modifier: Modifier = Modifier)
 private fun Endpoint(city: String, code: String, align: Alignment.Horizontal) {
     Column(horizontalAlignment = align) {
         Text(city, style = SkypassTheme.typography.caption, color = SkypassTheme.colors.text2, maxLines = 1)
-        Text(code, style = SkypassTheme.typography.figureSm, color = SkypassTheme.colors.ink)
+        Spacer(Modifier.height(4.dp))
+        FlapText(code, style = SkypassTheme.typography.figureSm)
     }
 }
 
@@ -173,7 +173,7 @@ private fun PassValue(label: String, value: String, align: Alignment.Horizontal 
     }
 }
 
-/** Gate that flashes teal when Realtime moves it. */
+/** Gate that flashes cobalt when Realtime moves it. */
 @Composable
 private fun LiveGate(tripId: String, gate: String) {
     val colors = SkypassTheme.colors
@@ -251,20 +251,14 @@ internal fun NoTripCard(modifier: Modifier = Modifier) {
     }
 }
 
-/** While the trip loads: a soft breathing ticket-shaped block. */
+/** While the trip loads: a ticket-shaped block with light crossing it. */
 @Composable
 internal fun TripPlaceholder(modifier: Modifier = Modifier) {
-    val alpha by rememberInfiniteTransition(label = "skeleton").animateFloat(
-        initialValue = 0.45f,
-        targetValue = 0.9f,
-        animationSpec = infiniteRepeatable(tween(900), RepeatMode.Reverse),
-        label = "alpha",
-    )
     Box(
         modifier
             .fillMaxWidth()
             .height(170.dp)
-            .graphicsLayer { this.alpha = alpha }
+            .shimmer()
             .background(SkypassTheme.colors.surface, Shapes.ticket),
     )
 }
@@ -280,19 +274,31 @@ internal fun PopularCarousel(
     onTap: (Destination) -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val state = rememberLazyListState()
     LazyRow(
+        state = state,
         modifier = modifier,
         contentPadding = PaddingValues(horizontal = 20.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         items(destinations, key = { it.id }) { destination ->
-            DestinationCard(destination, onClick = { onTap(destination) }, modifier = Modifier.animateItem())
+            DestinationCard(
+                destination,
+                onClick = { onTap(destination) },
+                // How far the card is across the row, -1..1: its photo lags behind as it scrolls.
+                position = {
+                    val row = state.layoutInfo
+                    val item = row.visibleItemsInfo.firstOrNull { it.key == destination.id }
+                    if (item == null) 0f else ((item.offset + item.size / 2f) / row.viewportSize.width.coerceAtLeast(1) - 0.5f).coerceIn(-1f, 1f)
+                },
+                modifier = Modifier.animateItem(),
+            )
         }
     }
 }
 
 @Composable
-private fun DestinationCard(destination: Destination, onClick: () -> Unit, modifier: Modifier = Modifier) {
+private fun DestinationCard(destination: Destination, onClick: () -> Unit, position: () -> Float, modifier: Modifier = Modifier) {
     val interaction = remember { MutableInteractionSource() }
     val tone = Color(destination.tone)
     val price = stringResource(R.string.home_from_price, usd(destination.fromPriceUsd))
@@ -314,7 +320,11 @@ private fun DestinationCard(destination: Destination, onClick: () -> Unit, modif
                     .build(),
                 contentDescription = null,
                 contentScale = ContentScale.Crop,
-                modifier = Modifier.matchParentSize(),
+                modifier = Modifier.matchParentSize().graphicsLayer {
+                    scaleX = 1.16f
+                    scaleY = 1.16f
+                    translationX = -position() * size.width * 0.08f
+                },
             )
             // A soft top shade keeps the airport code legible on bright skies.
             Box(
@@ -336,7 +346,7 @@ private fun DestinationCard(destination: Destination, onClick: () -> Unit, modif
                 color = SkypassTheme.colors.onPastel2,
             )
         }
-        // Paper footer: white with navy ink in both themes, like the passes.
+        // Paper footer: white with ink ink in both themes, like the passes.
         Column(
             Modifier
                 .align(Alignment.BottomCenter)

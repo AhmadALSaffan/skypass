@@ -12,7 +12,6 @@ import com.skypass.core.model.Outcome
 import com.skypass.core.model.Rental
 import com.skypass.core.model.ReservationError
 import io.github.jan.supabase.SupabaseClient
-import io.github.jan.supabase.auth.auth
 import io.github.jan.supabase.exceptions.HttpRequestException
 import io.github.jan.supabase.exceptions.RestException
 import io.github.jan.supabase.postgrest.from
@@ -23,6 +22,7 @@ import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.add
 import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonArray
+import java.io.IOException
 import java.time.ZoneOffset
 import javax.inject.Inject
 
@@ -43,7 +43,7 @@ internal class SupabaseCarRepository @Inject constructor(
         details: DriverDetails,
         attemptId: String,
     ): Outcome<CarReservation, ReservationError> = try {
-        supabase.auth.awaitInitialization()
+        supabase.awaitFreshSession()
         val row = supabase.postgrest.rpc(
             "reserve_car",
             buildJsonObject {
@@ -66,6 +66,8 @@ internal class SupabaseCarRepository @Inject constructor(
     } catch (e: CancellationException) {
         throw e
     } catch (e: HttpRequestException) {
+        Outcome.Failure(ReservationError.Network)
+    } catch (e: IOException) {
         Outcome.Failure(ReservationError.Network)
     } catch (e: RestException) {
         Log.w("Skypass", "Rental refused: ${e.error}", e)

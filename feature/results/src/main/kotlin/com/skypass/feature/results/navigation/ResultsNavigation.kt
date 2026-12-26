@@ -15,6 +15,7 @@ import com.skypass.core.model.TripLeg
 import com.skypass.feature.results.ResultsRoute
 import kotlinx.serialization.Serializable
 import java.time.LocalDate
+import java.time.LocalDateTime
 
 /** Results for one leg. Round trips open this twice: outbound, then return. Dates are ISO strings. */
 @Serializable
@@ -28,6 +29,8 @@ data class ResultsDestination(
     val cabin: String,
     val leg: TripLeg = TripLeg.Outbound,
     val outboundInstanceId: String? = null,
+    /** When the chosen outbound lands (local ISO date-time): the way back must leave after it. */
+    val outboundArrival: String? = null,
 )
 
 fun FlightSearchQuery.toResultsDestination() = ResultsDestination(
@@ -57,6 +60,7 @@ internal class ResultsArgs(handle: SavedStateHandle) {
     val cabin: Cabin = Cabin.fromApi(checkNotNull(handle["cabin"]))
     val leg: TripLeg = handle.get<Any>("leg").let { if (it == TripLeg.Return || it == "Return") TripLeg.Return else TripLeg.Outbound }
     val outboundInstanceId: String? = handle["outboundInstanceId"]
+    val outboundArrival: LocalDateTime? = handle.get<String>("outboundArrival")?.let(LocalDateTime::parse)
 }
 
 fun NavGraphBuilder.resultsScreen(

@@ -130,4 +130,16 @@ class SavedViewModelTest {
         assertNull(vm.uiState.value.error)
         assertEquals(1, vm.uiState.value.items!!.hotels.size)
     }
+
+    @Test
+    fun `an Undo the server refuses takes the card out again and can be retried`() {
+        val vm = viewModel()
+        vm.onEvent(SavedEvent.RemoveFlight(TestSaved.FLIGHT))
+        flights.fail = true
+        vm.onEvent(SavedEvent.Undo)
+        assertFalse(TestSaved.FLIGHT in vm.uiState.value.items!!.flights)
+        flights.fail = false
+        vm.onEvent(SavedEvent.Undo)
+        assertEquals(TestSaved.FLIGHT, vm.uiState.value.items!!.flights.first())
+    }
 }

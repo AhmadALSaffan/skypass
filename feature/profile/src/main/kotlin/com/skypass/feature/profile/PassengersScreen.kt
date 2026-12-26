@@ -79,6 +79,7 @@ fun PassengersScreen(state: PassengersUiState, onEvent: (PassengersEvent) -> Uni
                 verticalArrangement = Arrangement.spacedBy(12.dp),
                 modifier = Modifier.fillMaxSize().navigationBarsPadding(),
             ) {
+                if (state.deleteFailed) item(key = "failed") { Text(stringResource(R.string.profile_remove_failed), style = SkypassTheme.typography.bodySm, color = colors.danger) }
                 items(state.passengers, key = { it.id ?: it.fullName }) { passenger ->
                     TravellerCard(
                         passenger = passenger,

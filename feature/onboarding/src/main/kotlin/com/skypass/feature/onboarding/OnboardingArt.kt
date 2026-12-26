@@ -45,8 +45,8 @@ import com.skypass.core.designsystem.component.Barcode
 import com.skypass.core.designsystem.component.DashedRoute
 import com.skypass.core.designsystem.component.Perforation
 import com.skypass.core.designsystem.icon.SkypassIcons
-import com.skypass.core.designsystem.theme.DmMono
-import com.skypass.core.designsystem.theme.JakartaSans
+import com.skypass.core.designsystem.theme.ArchivoNarrow
+import com.skypass.core.designsystem.theme.ArchivoWide
 import com.skypass.core.designsystem.theme.Motion
 import com.skypass.core.designsystem.theme.SoftShadow
 import com.skypass.core.designsystem.theme.softShadow
@@ -54,18 +54,18 @@ import kotlin.math.atan2
 import kotlin.math.roundToInt
 
 /*
- * Building blocks for the onboarding scenes. The pass and chips are "paper" (white, navy ink)
+ * Building blocks for the onboarding scenes. The pass and chips are "paper" (white, ink ink)
  * in light and dark mode alike, so their colours are fixed; anything drawn straight on the app
  * background (the arc, its labels) takes a themed ink. All positions are in the board's 327×350 hero coordinates.
  */
 
-internal val PaperInk = Color(0xFF1C2550)
-internal val PaperInk2 = Color(0xFF3D4670)
-internal val PaperMuted = Color(0xFF5B6386)
-internal val PaperLine = Color(0xFFC6CADB)
-internal val PaperPerforation = Color(0xFFD7DAE6)
-internal val PaperTeal = Color(0xFF0F5B56)
-internal val PaperMint = Color(0xFFCDEBE6)
+internal val PaperInk = Color(0xFF101114)
+internal val PaperInk2 = Color(0xFF3A3D45)
+internal val PaperMuted = Color(0xFF5F636E)
+internal val PaperLine = Color(0xFFC4C8D0)
+internal val PaperPerforation = Color(0xFFD9DBE0)
+internal val PaperBrand = Color(0xFF1B45E6)
+internal val PaperMint = Color(0xFFDDE6FF)
 
 private val PassShape = RoundedCornerShape(22.dp)
 
@@ -148,13 +148,13 @@ internal fun FlightArc(
     }
 }
 
-/** DM Mono airport label on the arc (`from` bottom-left, `to` top-right). */
+/** Archivo Narrow airport label on the arc (`from` bottom-left, `to` top-right). */
 @Composable
 internal fun ArcLabel(text: String, modifier: Modifier = Modifier, color: Color = PaperInk) {
     Text(
         text = text,
         modifier = modifier,
-        style = TextStyle(fontFamily = DmMono, fontWeight = FontWeight.Medium, fontSize = 13.sp, letterSpacing = 0.04.em),
+        style = TextStyle(fontFamily = ArchivoNarrow, fontWeight = FontWeight.Medium, fontSize = 13.sp, letterSpacing = 0.04.em),
         color = color,
     )
 }
@@ -205,7 +205,7 @@ internal fun PaperPass(
             }
         }
         Row(Modifier.padding(horizontal = 16.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.width(62.dp)) { Text(from, style = codeStyle(26), color = PaperInk) }
+            Box(Modifier.width(62.dp)) { Text(from, maxLines = 1, softWrap = false, style = codeStyle(22), color = PaperInk) }
             DashedRoute(
                 modifier = Modifier.weight(1f).padding(horizontal = 4.dp),
                 color = PaperInk,
@@ -213,7 +213,7 @@ internal fun PaperPass(
                 progress = route,
                 planeBackground = Color.White,
             )
-            Box(Modifier.width(62.dp), contentAlignment = Alignment.CenterEnd) { Text(to, style = codeStyle(26), color = PaperInk) }
+            Box(Modifier.width(62.dp), contentAlignment = Alignment.CenterEnd) { Text(to, maxLines = 1, softWrap = false, style = codeStyle(22), color = PaperInk) }
         }
         Column(Modifier.unfold(unfold)) {
             Perforation(notchColor = notchColor, height = 16.dp, dashColor = PaperPerforation, progress = perforation)
@@ -242,17 +242,17 @@ private fun PassField(label: String, value: String, highlight: Float = 0f) {
                 .background(lerp(Color.Transparent, PaperMint, highlight.coerceIn(0f, 1f)), RoundedCornerShape(5.dp))
                 .padding(horizontal = (3 * highlight.coerceIn(0f, 1f)).dp),
             style = codeStyle(13).copy(fontWeight = FontWeight.Bold),
-            color = lerp(PaperInk, PaperTeal, highlight.coerceIn(0f, 1f)),
+            color = lerp(PaperInk, PaperBrand, highlight.coerceIn(0f, 1f)),
         )
     }
 }
 
 internal fun codeStyle(size: Int) = TextStyle(
-    fontFamily = JakartaSans,
+    fontFamily = ArchivoWide,
     fontWeight = FontWeight.ExtraBold,
     fontSize = size.sp,
     lineHeight = (size * 1.1f).sp,
     letterSpacing = (-0.02).em,
 )
 
-internal fun monoStyle(size: Int) = TextStyle(fontFamily = DmMono, fontSize = size.sp, lineHeight = (size * 1.3f).sp)
+internal fun monoStyle(size: Int) = TextStyle(fontFamily = ArchivoNarrow, fontSize = size.sp, lineHeight = (size * 1.3f).sp)

@@ -219,26 +219,24 @@ class CheckPromoUseCase @Inject constructor(private val promos: PromoRepository)
 }
 
 /**
- * The traveller's saved ways to pay. A demo wallet: the board's Visa and Mastercard, plus Google
- * Pay on the signed-in email. Nothing here is a real card.
- */
-/**
- * Books and pays every leg. [attemptId] is stable across retries, so a dropped connection never
- * books or charges twice (each leg's server call is idempotent on a key derived from it).
+ * Books every leg, then pays them: if a seat on the way back is gone, nothing has been paid yet.
+ * [attemptId] is stable across retries, so a dropped connection never books or charges twice
+ * (each leg's server call is idempotent on a key derived from it).
  */
 class PayForTripUseCase @Inject constructor(private val bookings: BookingRepository) {
     suspend operator fun invoke(order: TripOrder, attemptId: String): Outcome<List<ConfirmedBooking>, BookingError> {
-        val confirmed = mutableListOf<ConfirmedBooking>()
-        order.legs.forEachIndexed { i, leg ->
+        val bookingIds = order.legs.mapIndexed { i, leg ->
             val key = UUID.nameUUIDFromBytes("$attemptId:$i".toByteArray()).toString()
-            val bookingId = when (
+            when (
                 val created = bookings.create(leg.instanceId, order.cabin, leg.seats, order.passengerIds, order.bags, order.promoCode, key)
             ) {
                 is Outcome.Success -> created.value
                 is Outcome.Failure -> return created
             }
+        }
+        val confirmed = bookingIds.map { bookingId ->
             when (val paid = bookings.pay(bookingId, order.method, order.cardId)) {
-                is Outcome.Success -> confirmed += paid.value
+                is Outcome.Success -> paid.value
                 is Outcome.Failure -> return paid
             }
         }

@@ -33,7 +33,7 @@ class ResolveStayUseCase @Inject constructor(
         val trip = withTimeoutOrNull(TRIP_WAIT_MS) { trips.upcomingTrip().first() }
         val today = LocalDate.now(clock)
         if (trip != null && (city == null || city == trip.destinationCity)) {
-            val arrives = trip.departure.plusMinutes(trip.durationMinutes.toLong()).toLocalDate()
+            val arrives = trip.arrivalDate
             val checkIn = if (arrives.isBefore(today)) today else arrives
             return Stay(trip.destinationCity, checkIn, checkIn.plusDays(DEFAULT_NIGHTS), guests = 1)
         }

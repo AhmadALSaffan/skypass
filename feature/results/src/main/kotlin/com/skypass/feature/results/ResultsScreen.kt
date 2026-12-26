@@ -2,10 +2,6 @@ package com.skypass.feature.results
 
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -119,7 +115,7 @@ internal fun ResultsScreen(
     val bottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
     Column(Modifier.fillMaxSize().background(colors.bg).statusBarsPadding()) {
         TopBar(uiState, onBack, onFilters = { onEvent(ResultsEvent.OpenFilters) })
-        DateStrip(uiState.strip, uiState.selectedDate, uiState.today, onSelect = { onEvent(ResultsEvent.SelectDate(it)) })
+        DateStrip(uiState.strip, uiState.selectedDate, uiState.earliestDate, onSelect = { onEvent(ResultsEvent.SelectDate(it)) })
         SortRow(uiState, onEvent)
 
         AnimatedContent(
@@ -226,9 +222,9 @@ private fun TopBar(uiState: ResultsUiState, onBack: () -> Unit, onFilters: () ->
     }
 }
 
-/** Five days around the searched date, cheapest fare on each. Past days are disabled. */
+/** Five days around the searched date, cheapest fare on each. Days too early to fly are disabled. */
 @Composable
-private fun DateStrip(days: List<DayPrice>, selected: LocalDate, today: LocalDate, onSelect: (LocalDate) -> Unit) {
+private fun DateStrip(days: List<DayPrice>, selected: LocalDate, earliest: LocalDate, onSelect: (LocalDate) -> Unit) {
     val colors = SkypassTheme.colors
     Row(
         Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 10.dp),
@@ -236,7 +232,7 @@ private fun DateStrip(days: List<DayPrice>, selected: LocalDate, today: LocalDat
     ) {
         days.forEach { day ->
             val isSelected = day.date == selected
-            val enabled = !day.date.isBefore(today)
+            val enabled = !day.date.isBefore(earliest)
             val bg by animateColorAsState(if (isSelected) colors.ink else colors.surface, tween(Durations.BASE), label = "dayBg")
             val fg by animateColorAsState(if (isSelected) colors.onInk else colors.ink, tween(Durations.BASE), label = "dayFg")
             Column(
@@ -285,11 +281,8 @@ private fun SortRow(uiState: ResultsUiState, onEvent: (ResultsEvent) -> Unit) {
 
 @Composable
 private fun LoadingList() {
-    val alpha by rememberInfiniteTransition(label = "skeleton").animateFloat(
-        0.45f, 0.9f, infiniteRepeatable(tween(900), RepeatMode.Reverse), label = "alpha",
-    )
     Column(Modifier.padding(horizontal = 20.dp, vertical = 4.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-        repeat(3) { TicketSkeleton(alpha) }
+        repeat(3) { TicketSkeleton(it) }
     }
 }
 

@@ -33,6 +33,7 @@ import com.skypass.core.model.StayDetails
 import com.skypass.core.model.StayRequest
 import com.skypass.feature.hotels.navigation.HotelsDestination
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -164,6 +165,7 @@ class HotelsViewModel @Inject constructor(
     val effects = _effects.receiveAsFlow()
 
     private var all: List<Hotel> = emptyList()
+    private var loadJob: Job? = null
 
     /** The traveller's saved details, loaded once and copied into each new booking form. */
     private var prefill: ContactDetails? = null
@@ -208,20 +210,20 @@ class HotelsViewModel @Inject constructor(
             HotelsEvent.DismissStay -> _uiState.update { it.copy(draft = null) }
 
             is HotelsEvent.ViewRooms -> openRooms(event.hotel)
-            is HotelsEvent.SelectRoom -> _uiState.update { s -> s.copy(rooms = s.rooms?.copy(selected = event.room, error = null)) }
-            HotelsEvent.ContinueToDetails -> updateRooms { it.copy(step = RoomsStep.Details, error = null) }
-            HotelsEvent.BackToRooms -> updateRooms { if (it.state == ReserveState.Choosing) it.copy(step = RoomsStep.Room, error = null) else it }
-            is HotelsEvent.GuestChanged -> updateRooms { sheet ->
+            is HotelsEvent.SelectRoom -> editRooms { it.copy(selected = event.room, error = null) }
+            HotelsEvent.ContinueToDetails -> editRooms { it.copy(step = RoomsStep.Details, error = null) }
+            HotelsEvent.BackToRooms -> editRooms { it.copy(step = RoomsStep.Room, error = null) }
+            is HotelsEvent.GuestChanged -> editRooms { sheet ->
                 // Once shown, problems clear as the guest fixes them.
                 val problems = if (sheet.problems.isEmpty()) sheet.problems else validateContact(event.guest)
                 sheet.copy(details = sheet.details.copy(guest = event.guest), problems = problems)
             }
-            is HotelsEvent.SelectArrival -> updateRooms { it.copy(details = it.details.copy(arrival = event.arrival)) }
-            is HotelsEvent.ToggleRequest -> updateRooms { sheet ->
+            is HotelsEvent.SelectArrival -> editRooms { it.copy(details = it.details.copy(arrival = event.arrival)) }
+            is HotelsEvent.ToggleRequest -> editRooms { sheet ->
                 val requests = sheet.details.requests.let { if (event.request in it) it - event.request else it + event.request }
                 sheet.copy(details = sheet.details.copy(requests = requests))
             }
-            is HotelsEvent.NoteChanged -> updateRooms { it.copy(details = it.details.copy(note = event.note.take(StayDetails.MAX_NOTE))) }
+            is HotelsEvent.NoteChanged -> editRooms { it.copy(details = it.details.copy(note = event.note.take(StayDetails.MAX_NOTE))) }
             HotelsEvent.Reserve -> reserve()
             HotelsEvent.DismissRooms -> closeRooms()
             HotelsEvent.OpenMyTrips -> {
@@ -235,7 +237,9 @@ class HotelsViewModel @Inject constructor(
 
     private fun load(city: String) {
         _uiState.update { it.copy(loading = true, error = null) }
-        viewModelScope.launch {
+        // Only the latest city may fill the list.
+        loadJob?.cancel()
+        loadJob = viewModelScope.launch {
             when (val result = getHotels(city)) {
                 is Outcome.Failure -> _uiState.update { it.copy(loading = false, error = result.error) }
                 is Outcome.Success -> {
@@ -281,6 +285,8 @@ class HotelsViewModel @Inject constructor(
     }
 
     private fun closeRooms() {
+        // The answer is on its way: closing now would hide whether the room was booked.
+        if (_uiState.value.rooms?.state == ReserveState.Reserving) return
         if (_uiState.value.rooms?.state is ReserveState.Reserved) attemptId = newAttempt()
         _uiState.update { it.copy(rooms = null) }
     }
@@ -296,7 +302,7 @@ class HotelsViewModel @Inject constructor(
         }
         updateRooms { it.copy(state = ReserveState.Reserving, error = null, problems = emptySet()) }
         viewModelScope.launch {
-            when (val result = reserveHotel(sheet.hotel, sheet.selected, stay, sheet.details, attemptId)) {
+            when (val result = reserveHotel(sheet.hotel, sheet.selected, stay, sheet.details, attemptFor(sheet.hotel, sheet.selected, stay))) {
                 is Outcome.Success -> updateRooms { it.copy(state = ReserveState.Reserved(result.value)) }
                 is Outcome.Failure -> updateRooms { it.copy(state = ReserveState.Choosing, error = result.error) }
             }
@@ -309,6 +315,17 @@ class HotelsViewModel @Inject constructor(
 
     private fun updateDraft(transform: (StayDraft) -> StayDraft) =
         _uiState.update { s -> s.draft?.let { s.copy(draft = transform(it)) } ?: s }
+
+    /** What the guest changes in the sheet; locked while the room is being reserved. */
+    private fun editRooms(transform: (RoomsSheet) -> RoomsSheet) =
+        updateRooms { if (it.state == ReserveState.Choosing) transform(it) else it }
+
+    /**
+     * The key the server recognises a retry by. It follows the room and the dates: after a failure
+     * the guest may pick another room, and that is a new booking, not a retry.
+     */
+    private fun attemptFor(hotel: Hotel, room: RoomType, stay: Stay): String =
+        UUID.nameUUIDFromBytes("$attemptId|${hotel.id}|${room.apiValue}|${stay.checkIn}|${stay.checkOut}|${stay.guests}".toByteArray()).toString()
 
     private fun updateRooms(transform: (RoomsSheet) -> RoomsSheet) =
         _uiState.update { s -> s.rooms?.let { s.copy(rooms = transform(it)) } ?: s }

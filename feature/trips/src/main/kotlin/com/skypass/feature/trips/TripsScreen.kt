@@ -1,5 +1,6 @@
 package com.skypass.feature.trips
 
+import com.skypass.core.designsystem.theme.shimmer
 import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.net.Uri
@@ -184,6 +185,10 @@ private val TripsTab.label: Int
 
 @Composable
 private fun <T> TabList(section: TripSection<T>, tab: TripsTab, onEvent: (TripsEvent) -> Unit, card: @Composable (T) -> Unit) {
+    if (section.isEmpty && section.error != null) {
+        ErrorState { onEvent(TripsEvent.Retry) }
+        return
+    }
     if (section.isEmpty) {
         EmptyState(tab) { onEvent(TripsEvent.FindMore) }
         return
@@ -397,7 +402,7 @@ private fun Skeletons() {
     val colors = SkypassTheme.colors
     Column(Modifier.padding(horizontal = 20.dp, vertical = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         repeat(3) {
-            Box(Modifier.fillMaxWidth().height(100.dp).clip(Shapes.card).stripes(colors.surfaceSunken, colors.surface.copy(alpha = 0.5f)))
+            Box(Modifier.fillMaxWidth().height(100.dp).shimmer(it).background(colors.surface, Shapes.card))
         }
     }
 }

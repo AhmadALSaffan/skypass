@@ -4,6 +4,7 @@ import com.skypass.core.domain.usecase.FieldProblem
 import com.skypass.core.domain.usecase.PassengerField
 import com.skypass.core.model.Gender
 import com.skypass.core.model.Passenger
+import com.skypass.core.model.PassengerType
 import com.skypass.core.model.PassportType
 import java.time.LocalDate
 
@@ -22,11 +23,16 @@ data class PassengerEditor(
     val isPrimary: Boolean = false,
     val problems: Map<PassengerField, FieldProblem> = emptyMap(),
     val saving: Boolean = false,
+    /** The last save was refused or offline. */
+    val failed: Boolean = false,
+    /** Not in the form, but kept: saving a child must not turn them into an adult. */
+    val type: PassengerType = PassengerType.Adult,
 ) {
     fun toPassenger() = Passenger(
         id = id,
         firstName = firstName,
         lastName = lastName,
+        type = type,
         passportType = passportType,
         passportNumber = passportNumber.uppercase().filter(Char::isLetterOrDigit).ifBlank { null },
         passportIssueDate = issueDate,
@@ -50,6 +56,7 @@ data class PassengerEditor(
             phone = p.phone.orEmpty(),
             email = p.email.orEmpty(),
             isPrimary = p.isPrimary,
+            type = p.type,
         )
     }
 }

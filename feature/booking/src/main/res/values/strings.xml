@@ -51,7 +51,6 @@
     <string name="booking_complete">Complete</string>
     <string name="booking_cabin_rows">%1$s · rows %2$d–%3$d</string>
     <string name="booking_seat_selected_by">%1$s\'s seat</string>
-    <string name="booking_save_failed">Couldn\'t save the traveller. Try again.</string>
 
     <string name="booking_error_title">Couldn\'t load your flight</string>
     <string name="booking_error_body">Check your connection and try again.</string>

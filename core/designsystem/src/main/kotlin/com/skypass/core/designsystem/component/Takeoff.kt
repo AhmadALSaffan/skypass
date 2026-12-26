@@ -85,8 +85,8 @@ private fun FlightOverlay(flight: TakeoffController.Flight, onLanded: () -> Unit
     val landed by rememberUpdatedState(onLanded)
     val plane = rememberVectorPainter(SkypassIcons.Plane)
     val colors = SkypassTheme.colors
-    // White while still over the navy button, then the page's ink once it's out over the content.
-    val startTint = colors.onInk
+    // Black while still over the yellow button, then the page's ink once it's out over the content.
+    val startTint = colors.onAccent
     val skyTint = colors.ink
 
     LaunchedEffect(flight.id) {

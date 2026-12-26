@@ -72,4 +72,13 @@ class PaymentMethodsViewModelTest {
         vm.onEvent(PaymentMethodsEvent.MakeDefault(TestCards.EXPIRED_AMEX))
         assertEquals("card-1", vm.uiState.value.cards.first { it.isDefault }.id)
     }
+
+    @Test
+    fun `a refused change puts the badge back and says so`() {
+        val vm = viewModel()
+        repo.fail = true
+        vm.onEvent(PaymentMethodsEvent.MakeDefault(TestCards.MASTERCARD))
+        assertEquals("card-1", vm.uiState.value.cards.first { it.isDefault }.id)
+        assertTrue(vm.uiState.value.changeFailed)
+    }
 }

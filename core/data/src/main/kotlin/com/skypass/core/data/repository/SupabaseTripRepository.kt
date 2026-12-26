@@ -13,6 +13,10 @@ import io.github.jan.supabase.realtime.PostgresAction
 import io.github.jan.supabase.realtime.channel
 import io.github.jan.supabase.realtime.postgresChangeFlow
 import io.github.jan.supabase.realtime.realtime
+import java.time.Clock
+import java.time.LocalDateTime
+import java.util.UUID
+import javax.inject.Inject
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.channelFlow
@@ -23,7 +27,6 @@ import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.intOrNull
 import kotlinx.serialization.json.jsonPrimitive
-import javax.inject.Inject
 
 /**
  * Offline-first upcoming trip:
@@ -34,13 +37,14 @@ import javax.inject.Inject
 internal class SupabaseTripRepository @Inject constructor(
     private val supabase: SupabaseClient,
     private val preferences: SkypassPreferences,
+    private val clock: Clock,
 ) : TripRepository {
 
     private val json = Json { ignoreUnknownKeys = true }
 
     override fun upcomingTrip(): Flow<UpcomingTrip?> = channelFlow {
-        val cached = readCache()
-        if (cached != null) send(cached.toModel())
+        val cached = readCache()?.toModel()?.takeUnless { it.hasSurelyLeft(LocalDateTime.now(clock)) }
+        if (cached != null) send(cached)
 
         val fresh = supabase.safeCall { supabase.postgrest.rpc("next_trip").decodeList<TripDto>().firstOrNull() }
         if (fresh !is Outcome.Success) {
@@ -53,7 +57,9 @@ internal class SupabaseTripRepository @Inject constructor(
         send(trip?.toModel())
         if (trip == null) return@channelFlow
 
-        val channel = supabase.channel("trip-${trip.instanceId}")
+        // Home, Hotels and Cars can all watch the trip at once. A shared name would hand back a channel
+        // that has already joined, and adding a listener to one of those throws.
+        val channel = supabase.channel("trip-${trip.instanceId}-${UUID.randomUUID()}")
         val changes = channel.postgresChangeFlow<PostgresAction.Update>(schema = "public") {
             table = "flight_instances"
             filter("id", FilterOperator.EQ, trip!!.instanceId)

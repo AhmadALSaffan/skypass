@@ -1,16 +1,16 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="payment_title">Payment</string>
+    <string name="payment_title">Checkout</string>
     <string name="payment_step">2 / 2</string>
-    <string name="payment_method">Payment method</string>
-    <string name="payment_card_holder">Card holder</string>
-    <string name="payment_expires">Expires</string>
+    <string name="payment_method">Pay with</string>
     <string name="payment_promo">Promo code</string>
+    <string name="payment_promo_add">Add a promo code</string>
+    <string name="payment_slide">Slide to pay %1$s</string>
     <string name="payment_apply">Apply</string>
     <string name="payment_promo_invalid">That code isn\'t valid.</string>
     <string name="payment_promo_network">Couldn\'t check the code. Try again.</string>
     <string name="payment_remove_promo">Remove promo code</string>
-    <string name="payment_summary">Price summary</string>
+    <string name="payment_summary">Your receipt</string>
     <plurals name="payment_fare">
         <item quantity="one">Fare × %d</item>
         <item quantity="other">Fare × %d</item>
@@ -26,17 +26,15 @@
     <string name="payment_total">Total</string>
     <string name="payment_pay">Pay %1$s</string>
     <string name="payment_processing">Processing…</string>
-    <string name="payment_paid">Paid ✓</string>
-    <string name="payment_secure">Payments are encrypted end to end</string>
+    <string name="payment_paid">Paid</string>
     <string name="payment_error_seat">A seat you picked was just taken. Go back and choose another.</string>
-    <string name="payment_error_promo">The promo code is no longer valid, so it was removed. Tap Pay to continue.</string>
+    <string name="payment_error_promo">The promo code is no longer valid, so it was removed. Slide again to pay the new total.</string>
     <string name="payment_error_network">You\'re offline. Nothing was charged; try again.</string>
     <string name="payment_error_other">Payment didn\'t go through. Nothing was charged; try again.</string>
     <string name="payment_load_error">Couldn\'t load your booking</string>
     <string name="payment_retry">Try again</string>
     <string name="payment_add_card">Add a card</string>
-    <string name="payment_add_card_detail">Visa, Mastercard, American Express or Discover</string>
-    <string name="payment_save_card">Save and use this card</string>
+    <string name="payment_save_card">Save and use card</string>
     <string name="payment_default">Default</string>
     <string name="payment_error_card">That card was declined or has expired. Choose another way to pay.</string>
     <string name="payment_confirm_title">Confirm payment</string>

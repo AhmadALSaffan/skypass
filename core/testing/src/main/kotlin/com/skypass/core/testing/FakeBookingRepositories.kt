@@ -69,9 +69,11 @@ class FakeSeatMapRepository(var map: SeatMap = TestSeats.map) : SeatMapRepositor
 
 class FakePassengerRepository(initial: List<Passenger> = emptyList(), var failSaves: Boolean = false) : PassengerRepository {
     val stored = initial.toMutableList()
+    var loadFailure: AppError? = null
     private var nextId = 100
 
-    override suspend fun passengers(): Outcome<List<Passenger>, AppError> = Outcome.Success(stored.toList())
+    override suspend fun passengers(): Outcome<List<Passenger>, AppError> =
+        loadFailure?.let { Outcome.Failure(it) } ?: Outcome.Success(stored.toList())
 
     override suspend fun save(passenger: Passenger): Outcome<Passenger, AppError> {
         if (failSaves) return Outcome.Failure(AppError.Network)
@@ -97,6 +99,8 @@ class FakeBookingRepository : BookingRepository {
     val created = linkedMapOf<String, String>()
     val paid = mutableListOf<String>()
     var createError: BookingError? = null
+    /** A departure whose seats are gone, while the others can still be booked. */
+    var soldOutInstance: String? = null
     var payError: BookingError? = null
 
     override suspend fun create(
@@ -109,6 +113,7 @@ class FakeBookingRepository : BookingRepository {
         idempotencyKey: String,
     ): Outcome<String, BookingError> {
         createError?.let { return Outcome.Failure(it) }
+        if (instanceId == soldOutInstance) return Outcome.Failure(BookingError.SeatTaken)
         return Outcome.Success(created.getOrPut(idempotencyKey) { "b-${created.size + 1}" })
     }
 

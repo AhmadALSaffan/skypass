@@ -92,7 +92,7 @@ fun Hairline(modifier: Modifier = Modifier) {
 }
 
 /**
- * A booking policy in one line: a teal check for good news (free cancellation), a muted dot for
+ * A booking policy in one line: a cobalt check for good news (free cancellation), a muted dot for
  * a rule the traveller should know (non-refundable, bring your licence).
  */
 @Composable

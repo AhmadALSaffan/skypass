@@ -25,7 +25,6 @@ import com.skypass.core.model.Seat
 import com.skypass.core.model.SeatMap
 import com.skypass.core.model.SeatType
 import io.github.jan.supabase.SupabaseClient
-import io.github.jan.supabase.auth.auth
 import io.github.jan.supabase.exceptions.HttpRequestException
 import io.github.jan.supabase.exceptions.RestException
 import io.github.jan.supabase.postgrest.from
@@ -38,10 +37,12 @@ import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonArray
 import kotlinx.serialization.json.add
+import java.io.IOException
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.LocalTime
 import javax.inject.Inject
+import kotlin.math.roundToInt
 
 internal class SupabaseFlightOfferRepository @Inject constructor(
     private val supabase: SupabaseClient,
@@ -91,7 +92,7 @@ private data class SeatDto(
             "first" -> SeatType.First
             else -> SeatType.Standard
         },
-        extraFeeUsd = extraFeeUsd.toInt(),
+        extraFeeUsd = extraFeeUsd.roundToInt(),
         taken = taken,
         exitRow = exitRow,
     )
@@ -159,8 +160,26 @@ private data class PassengerDto(
     )
 }
 
-private fun Passenger.toDto() = PassengerDto(
-    id = id,
+/**
+ * What a save writes. No default values on purpose: the serializer leaves out fields that equal
+ * their default, so clearing the phone number (null) or the primary flag (false) would be skipped.
+ */
+@Serializable
+private data class PassengerWriteDto(
+    @SerialName("first_name") val firstName: String,
+    @SerialName("last_name") val lastName: String?,
+    @SerialName("passenger_type") val type: String,
+    @SerialName("passport_type") val passportType: String?,
+    @SerialName("passport_number") val passportNumber: String?,
+    @SerialName("passport_issue_date") val passportIssueDate: String?,
+    @SerialName("passport_expiry_date") val passportExpiryDate: String?,
+    val gender: String?,
+    val phone: String?,
+    val email: String?,
+    @SerialName("is_primary") val isPrimary: Boolean,
+)
+
+private fun Passenger.toWriteDto() = PassengerWriteDto(
     firstName = firstName,
     lastName = lastName.ifBlank { null },
     type = type.name.lowercase(),
@@ -189,12 +208,12 @@ internal class SupabasePassengerRepository @Inject constructor(
     }
 
     override suspend fun save(passenger: Passenger): Outcome<Passenger, AppError> = supabase.safeCall {
-        val dto = passenger.toDto()
+        val dto = passenger.toWriteDto()
         val columns = io.github.jan.supabase.postgrest.query.Columns.raw(PASSENGER_COLUMNS)
         if (passenger.id == null) {
-            supabase.from("passengers").insert(dto.copy(id = null)) { select(columns) }.decodeSingle<PassengerDto>()
+            supabase.from("passengers").insert(dto) { select(columns) }.decodeSingle<PassengerDto>()
         } else {
-            supabase.from("passengers").update(dto.copy(id = null)) {
+            supabase.from("passengers").update(dto) {
                 filter { eq("id", passenger.id!!) }
                 select(columns)
             }.decodeSingle<PassengerDto>()
@@ -326,7 +345,7 @@ internal class SupabaseBookingRepository @Inject constructor(
                 put("p_card_id", cardId)
             },
         ).decodeAs<BookingRowDto>()
-        ConfirmedBooking(row.id, row.pnr.orEmpty(), row.totalUsd.toInt())
+        ConfirmedBooking(row.id, row.pnr.orEmpty(), row.totalUsd.roundToInt())
     }
 
     override suspend fun boardingPasses(bookingId: String): Outcome<List<BoardingPass>, AppError> = supabase.safeCall {
@@ -337,11 +356,13 @@ internal class SupabaseBookingRepository @Inject constructor(
 
     /** Maps the server's raised errors (seat_taken, invalid_promo …) to what the UI explains. */
     private suspend fun <T> bookingCall(block: suspend () -> T): Outcome<T, BookingError> = try {
-        supabase.auth.awaitInitialization()
+        supabase.awaitFreshSession()
         Outcome.Success(block())
     } catch (e: CancellationException) {
         throw e
     } catch (e: HttpRequestException) {
+        Outcome.Failure(BookingError.Network)
+    } catch (e: IOException) {
         Outcome.Failure(BookingError.Network)
     } catch (e: RestException) {
         Log.w("Skypass", "Booking refused: ${e.error}", e)

@@ -23,6 +23,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonPrimitive
+import java.io.IOException
 import javax.inject.Inject
 
 /** Supabase Auth. The SDK persists and refreshes the session itself. */
@@ -33,7 +34,14 @@ internal class SupabaseAuthRepository @Inject constructor(
 
     override val session: Flow<UserSession?> = supabase.auth.sessionStatus
         .filterNot { it is SessionStatus.Initializing }
-        .map { status -> (status as? SessionStatus.Authenticated)?.session?.user?.toModel() }
+        .map { status ->
+            when (status) {
+                is SessionStatus.Authenticated -> status.session.user?.toModel()
+                // Offline with an expired token: still signed in, Supabase keeps retrying.
+                is SessionStatus.RefreshFailure -> supabase.auth.sessionManager.loadSessionOrNull()?.user?.toModel()
+                else -> null
+            }
+        }
         .distinctUntilChanged()
 
     /**
@@ -63,7 +71,11 @@ internal class SupabaseAuthRepository @Inject constructor(
 
     override suspend fun signOut() {
         runCatching { supabase.auth.signOut() }
-            .onFailure { if (it is CancellationException) throw it }
+            .onFailure {
+                if (it is CancellationException) throw it
+                // Offline: the server can't be told, but this phone must still forget the account.
+                supabase.auth.clearSession()
+            }
         // The next account must not see this one's trip or inherit its settings.
         preferences.clearAccountCaches()
     }
@@ -75,6 +87,8 @@ internal class SupabaseAuthRepository @Inject constructor(
     } catch (e: CancellationException) {
         throw e
     } catch (e: HttpRequestException) {
+        Outcome.Failure(AuthError.Network)
+    } catch (e: IOException) {
         Outcome.Failure(AuthError.Network)
     } catch (e: RestException) {
         Log.w(TAG, "Supabase auth refused: ${e.error} ${e.description}", e)

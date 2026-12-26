@@ -15,7 +15,9 @@
 
 <br />
 
-<img src="docs/gifs/skypass-demo.gif" alt="Skypass demo" width="100%" />
+<a href="docs/film/skypass-film.mp4"><img src="docs/film/skypass-film.webp" alt="Skypass film: a split-flap board spells the name, a phone on a taxiway shows the sliding bottom bar, a payment slides through, a boarding pass lifts off the screen, and Explore, Hotels and Car rental stand side by side" width="100%" /></a>
+
+**[Watch the film with sound](docs/film/skypass-film.mp4)** · every screen in it is a recording of the app
 
 </div>
 
@@ -413,7 +415,7 @@ feature/
 ├── profile/            the account card, tier, stats, menu, personal info, travellers
 └── saved/              saved flights, stays and places
 supabase/migrations/    schema, functions, security, seed data
-docs/                   screenshots and clips for this README
+docs/                   the film, screenshots and clips for this README
 ```
 
 ---
@@ -437,6 +439,7 @@ Pull requests are welcome. For major changes, please open an issue first.
 - Airline logos are loaded from Kiwi.com's public image CDN and belong to their airlines.
 - Air New Zealand's name, wordmark and koru belong to Air New Zealand. This is a non-commercial portfolio project and isn't affiliated with or endorsed by Air New Zealand.
 - [Archivo](https://github.com/Omnibus-Type/Archivo), by Omnibus-Type, is used under the SIL Open Font License 1.1.
+- The film was made with Blender and EffectCraft, from recordings of the app.
 - The Google Wallet mark follows Google's brand guidelines.
 
 ---

@@ -28,6 +28,7 @@ build/
 # Supabase local
 supabase/.temp/
 supabase/.branches/
+supabase/signing_keys.json
 
 # Design board (kept local)
 Flight booking app design/

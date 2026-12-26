@@ -1,0 +1,74 @@
+{
+  // Skypass's own Supabase, running on this computer in Docker. Start it with
+  // scripts/skypass-server.ps1 (see the README). Everything not listed here is the CLI's default.
+  "$schema": "https://supabase.com/schemas/config/v1.json",
+  "project_id": "skypass",
+
+  "api": { "port": 54321 },
+
+  "db": {
+    "port": 54322,
+    "major_version": 17,
+    // The catalogue seed has to run between migrations 2 and 3 (migration 6 needs its airports), and
+    // the CLI only seeds after the last migration. So the files are all listed here, in order.
+    // Add new migrations at the end.
+    "migrations": { "enabled": false },
+    "seed": {
+      "enabled": true,
+      "sql_paths": [
+        "./migrations/20261115000001_schema.sql",
+        "./migrations/20261115000002_functions.sql",
+        "./seed.sql",
+        "./migrations/20261115000003_lock_down_functions.sql",
+        "./migrations/20261115000004_next_trip.sql",
+        "./migrations/20261115000005_destination_photos.sql",
+        "./migrations/20261115000006_global_network.sql",
+        "./migrations/20261115000007_year_of_departures.sql",
+        "./migrations/20261115000008_logos_and_popular.sql",
+        "./migrations/20261115000009_flight_offer.sql",
+        "./migrations/20261115000010_passengers_promo_payment.sql",
+        "./migrations/20261115000011_full_seat_maps.sql",
+        "./migrations/20261115000012_explore.sql",
+        "./migrations/20261116000013_hotels.sql",
+        "./migrations/20261116000014_car_rental.sql",
+        "./migrations/20261116000015_reservation_details.sql",
+        "./migrations/20261116000016_profile_and_saved.sql",
+        "./migrations/20261117000017_payment_cards.sql",
+        "./migrations/20261226000018_seats_travellers_departures.sql"
+      ]
+    }
+  },
+
+  // Live gate and delay updates.
+  "realtime": { "enabled": true },
+  // Look at the data in a browser: http://127.0.0.1:54323
+  "studio": { "enabled": true, "port": 54323 },
+
+  // Not used by the app.
+  "storage": { "enabled": false },
+  "edge_runtime": { "enabled": false },
+  "analytics": { "enabled": false },
+  "local_smtp": { "enabled": false },
+
+  "auth": {
+    "enabled": true,
+    // This computer's own keys, made by scripts/skypass-secrets.mjs (git-ignored). The defaults are
+    // public knowledge.
+    "jwt_secret": "env(SKYPASS_JWT_SECRET)",
+    "publishable_key": "env(SKYPASS_PUBLISHABLE_KEY)",
+    "secret_key": "env(SKYPASS_SECRET_KEY)",
+    "signing_keys_path": "./signing_keys.json",
+    // "Continue as guest".
+    "enable_anonymous_sign_ins": true,
+    "email": { "enabled": false },
+    "external": {
+      "google": {
+        "enabled": true,
+        // The Web client ID, from supabase/.env (git-ignored).
+        "client_id": "env(GOOGLE_WEB_CLIENT_ID)",
+        // The app sends Google's ID token, a flow that never uses the client secret.
+        "secret": "unused"
+      }
+    }
+  }
+}
